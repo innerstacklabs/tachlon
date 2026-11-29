@@ -22,10 +22,10 @@
 3. **Edit from the cell cursor.** Click a cell in the task list to select its row and put the cursor
    on that column; `Up` and `Down` move the selection one visible row and `Left` and `Right` move
    the cursor. On a name, duration, finish, Predecessors or, with the Progress columns showing, Actual start, Actual
-   finish, Remaining or % complete cell, `Enter` or `F2` opens the editor with the
+   finish, Remaining, % complete or Physical % cell, `Enter` or `F2` opens the editor with the
    old text (a Start cell has no cursor editor), a printable key opens it holding that key (type `5d` and press `Tab` to set 5 days),
    and `Backspace` opens it empty. `Enter` commits and moves down a row, `Escape` discards. `Tab` and `Shift+Tab`
-   commit and move within one group of cells: Name and Dur, Finish and Predecessors (Finish alone in a file with no IDs), or the four progress cells (Actual start, Actual finish, Remaining, % complete). At the end of a group, `Tab` goes to the first cell of that group on the next row and `Shift+Tab` to the last cell of it on the previous row. While the cursor is in the list the chart's letter keys
+   commit and move within one group of cells: Name and Dur, Finish and Predecessors (Finish alone in a file with no IDs), or the five progress cells (Actual start, Actual finish, Remaining, % complete, Physical %). At the end of a group, `Tab` goes to the first cell of that group on the next row and `Shift+Tab` to the last cell of it on the previous row. While the cursor is in the list the chart's letter keys
    are suspended; `Escape`, a click on the timeline, focus leaving the chart, the end of the selection, or its row being hidden
    under a collapsed summary or by a filter takes the cursor out of the list.
    Select a range of rows. `Shift+Up` and `Shift+Down` move the far end of a range one visible

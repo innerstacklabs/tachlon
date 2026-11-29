@@ -38,7 +38,7 @@ On this page, the **Status** choice in the Filters panel does this; the **Status
 
 ## Where it is checked
 
-`packages/gantt/tests/progress-toggle.spec.ts` asserts the Progress button: the four cells appear empty on a
+`packages/gantt/tests/progress-toggle.spec.ts` asserts the Progress button: the five cells appear empty on a
 file with no actuals and go again, the chart works without the toolbar, and a summary reads the
 duration-weighted % of its leaves.
 `packages/gantt/tests/progress-edit.spec.ts` types into the cells with the mouse and keyboard: the actual

@@ -9,8 +9,8 @@
 <!-- needs: chart -->
 
 <!-- ANCHOR: show -->
-1. **Show the progress cells.** The **Progress** button in the toolbar adds four cells to the task
-   list, right after Task, in this order: **% complete**, **Actual start**, **Actual finish**, **Remaining**. A file
+1. **Show the progress cells.** The **Progress** button in the toolbar adds five cells to the task
+   list, right after Task, in this order: **% complete**, **Physical %**, **Actual start**, **Actual finish**, **Remaining**. A file
    that carries actuals opens with them showing; on a file with none they start off, and the
    button turns them on, empty. Press it again to take them away. The button shows whether they
    are on.
@@ -23,9 +23,10 @@
 2. **Type an actual.** Double-click a progress cell, or put the cell cursor on it and press
    `Enter`. Actual start and Actual finish take a day written `YYYY-MM-DD`; Remaining takes a
    duration such as `4h` or `2d`; % complete takes a whole number from 0 to 100, with or without
-   the `%` sign, such as `75` or `75%`. `Enter` commits and `Escape` discards. `Tab` commits and
-   walks Actual start, Actual finish, Remaining, % complete, so from Remaining it goes back to % complete, the cell nearest
-   Task, and from % complete to Actual start on the next row; `Shift+Tab` walks the other way, to the previous row's % complete
+   the `%` sign, such as `75` or `75%`; Physical % takes a number from 0 to 100 with up to two decimals, with or without
+   the `%` sign, such as `50` or `12.5%`, and an empty cell clears it. `Enter` commits and `Escape` discards. `Tab` commits and
+   walks Actual start, Actual finish, Remaining, % complete, Physical %, so from Remaining it goes back to % complete, the cell nearest
+   Task, and from Physical % to Actual start on the next row; `Shift+Tab` walks the other way, to the previous row's Physical %
    from Actual start. Each commit is one undo step (`Ctrl+Z`). Committing the text a cell already
    shows adds no undo step, and an actual start that has a time of day keeps it when you commit the same
    day.
