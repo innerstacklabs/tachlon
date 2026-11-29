@@ -1,5 +1,5 @@
 //! A host moves a task by key (tl#2087): the row and its subtree change place, no undo step, commit or revision,
-//! the selection stays and the row at the top of the table stays at the top (the pixel scroll can change where the table ends; `setData` puts it back), and the person's steps that name the moved rows are forgotten.
+//! the selection stays and the row at the top of the table stays at the top, so the pixel scroll changes when a row crosses it (where the table ends, the scroll limit can put another row there; `setData` puts the pixel scroll back after its moves), and the person's steps that name the moved rows are forgotten.
 
 use super::*;
 

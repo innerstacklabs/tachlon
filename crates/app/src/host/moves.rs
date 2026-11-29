@@ -8,7 +8,7 @@ impl Session {
     /// Move the task that holds `key`, with its subtree, under the task keyed `parent` (none: the parent of `after`,
     /// else the top level) and after the one keyed `after` (none: last under that parent); with `first` it is the
     /// first row under that parent instead, as `add_task_by_key` places a row. It is taken while a row filter or a
-    /// grouping is on. The selection stays and the row at the top of the table stays at the top (the pixel scroll can change where the table ends; `setData` puts it back), and so do `revision` and the outbox: no gate, no undo step,
+    /// grouping is on. The selection stays and the row at the top of the table stays at the top, so the pixel scroll changes when a row crosses it (where the table ends, the scroll limit can put another row there; `setData` puts the pixel scroll back after its moves), and so do `revision` and the outbox: no gate, no undo step,
     /// no commit. Every undo and redo step that names a row of the moved subtree, or is a reparent with a sibling
     /// count, is forgotten as `remove_task_by_key` forgets them, with the steps the move makes impossible under its
     /// new parent, as `add_task_by_key` does; when any is, the unsaved list is emptied.
