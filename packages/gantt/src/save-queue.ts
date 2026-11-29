@@ -56,18 +56,18 @@ export const handlersOf = (save: Save | Handlers | undefined): Handlers | undefi
 /** A commit that is not saved yet, its change set (written at the first call), how many times `save` has run for it, and why it cannot be sent (a key the app refused). */
 interface Waiting { commit: Commit; set?: ChangeSet; calls: number; bad?: string }
 
-/** How the queue gives a new row its key (decision 0022, rule 5): `mode` and `make` are the mount's `keys` and `newKey`, `names` the host's names for `key`, `refs` its names for the members that name a task by its key, `assign` gives a row its key in the app and says why it refused, if it did, and `rekey` does the same for a row that holds another key. */
-export interface KeyRules { mode: "chart" | "server"; make: () => string; names: KeyNames; refs: readonly string[]; assign(record: "task" | "link", slot: number, key: string): string | undefined; rekey(record: "task" | "link", slot: number, key: string): string | undefined }
+/** How the queue gives a new row its key (decision 0022, rule 5): `mode` and `make` are the mount's `keys` and `newKey`, `names` the host's names for `key`, `refs` its names for the members that name a task by its key, `calendar` its name for a task's calendar, `assign` gives a row its key in the app and says why it refused, if it did, and `rekey` does the same for a row that holds another key. */
+export interface KeyRules { mode: "chart" | "server"; make: () => string; names: KeyNames; refs: readonly string[]; calendar: string; assign(record: "task" | "link", slot: number, key: string): string | undefined; rekey(record: "task" | "link", slot: number, key: string): string | undefined }
 
 /** The rules of an app that has `assign_task_key`, `assign_link_key`, `rekey_task_key` and `rekey_link_key`. */
-export function keyRules(app: { assign_task_key(slot: number, key: string): string; assign_link_key(slot: number, key: string): string; rekey_task_key(slot: number, key: string): string; rekey_link_key(slot: number, key: string): string }, keys: "chart" | "server" | undefined, newKey: (() => string) | undefined, names: KeyNames, refs: readonly string[] = REFERENCES): KeyRules {
+export function keyRules(app: { assign_task_key(slot: number, key: string): string; assign_link_key(slot: number, key: string): string; rekey_task_key(slot: number, key: string): string; rekey_link_key(slot: number, key: string): string }, keys: "chart" | "server" | undefined, newKey: (() => string) | undefined, names: KeyNames, refs: readonly string[] = REFERENCES, calendar = "calendar"): KeyRules {
   const refusal = (answer: string): string | undefined => {
     const result = JSON.parse(answer) as { ok: boolean; message?: string };
     return result.ok ? undefined : result.message;
   };
   const assign = (record: "task" | "link", slot: number, key: string): string | undefined => refusal(record === "task" ? app.assign_task_key(slot, key) : app.assign_link_key(slot, key));
   const rekey = (record: "task" | "link", slot: number, key: string): string | undefined => refusal(record === "task" ? app.rekey_task_key(slot, key) : app.rekey_link_key(slot, key));
-  return { mode: keys ?? "chart", make: newKey ?? uuid, names, refs, assign, rekey };
+  return { mode: keys ?? "chart", make: newKey ?? uuid, names, refs, calendar, assign, rekey };
 }
 
 /** With `save`, every row a host passes needs a key and no two rows of a kind share one (decision 0022, rule 5.2). The mistake in `rows` (in the chart's names), or undefined. */
@@ -82,7 +82,17 @@ export function keyMistake(kind: "task" | "link", rows: readonly object[] | unde
 
 /** The members of a change that name a task by its key, in the chart's names: `KeyRules.refs` has the host's names for them, which differ when the host renames `parent`, `from` or `to`. */
 const REFERENCES = ["parent", "after", "from", "to"];
-const CHART_KEYS: KeyRules = { mode: "chart", make: () => uuid(), names: { task: "key", link: "key" }, refs: REFERENCES, assign: () => "the queue was given no way to assign keys", rekey: () => "the queue was given no way to assign keys" };
+const CHART_KEYS: KeyRules = { mode: "chart", make: () => uuid(), names: { task: "key", link: "key" }, refs: REFERENCES, calendar: "calendar", assign: () => "the queue was given no way to assign keys", rekey: () => "the queue was given no way to assign keys" };
+
+/** The slot n of `{ calendar: n }`, how a change names a calendar that has no key (decision 0017), or undefined for any other value. */
+const slotted = (v: unknown): number | undefined => (typeof v === "object" && v !== null && Object.keys(v).length === 1 && typeof (v as { calendar?: unknown }).calendar === "number" ? (v as { calendar: number }).calendar : undefined);
+
+/** A task's create or delete with no calendar member when it is on the first calendar and that has no key: a row that names none is on the first (decision 0017), and slot 0 means nothing after a reload (decision 0022, rule 2.5). `calendar` is the host's name for the member. */
+function unslotted(c: Change, calendar: string): Change {
+  if (c.record !== "task" || c.op === "update") return c;
+  const bare = (m: Record<string, unknown>): Record<string, unknown> => (slotted(m[calendar]) === 0 ? Object.fromEntries(Object.entries(m).filter(([k]) => k !== calendar)) : m);
+  return { ...c, ...(c.set === undefined ? {} : { set: bare(c.set) }), ...(c.was === undefined ? {} : { was: bare(c.was) }) };
+}
 
 const slotOf = (c: Change): number | undefined => (c.record === "task" ? c.task : c.record === "link" ? c.link : undefined);
 /** The name a row has inside the queue, `task:3`: the `ref` of its create when the server makes the key. */
@@ -144,6 +154,7 @@ export class SaveQueue {
 
   /** With `keys: "chart"`, give each row the commit creates with no key one now (the app holds it from here on), before the commit's change set is written. A host with no save keeps the keys it gives the rows itself (`assignKey`). */
   private keyed(waiting: Waiting): Waiting {
+    waiting.bad = this.keyless(waiting.commit);
     for (const c of waiting.commit.changes) {
       if (this.keys.mode !== "chart" || !hasSave(this.save) || c.op !== "create" || c.key !== null || slotOf(c) === undefined) continue;
       const key = this.keys.make();
@@ -152,6 +163,18 @@ export class SaveQueue {
       else waiting.bad ??= `the key ${JSON.stringify(key)} for a new ${c.record} was refused: ${why}`;
     }
     return waiting;
+  }
+
+  /** A create or delete that puts a task or link on a calendar with no key, other than a task on the first (`unslotted` leaves that out), cannot be stored: the slot means nothing after a reload. The put-back's message, or undefined. */
+  private keyless(commit: Commit): string | undefined {
+    for (const c of commit.changes) {
+      if (c.op === "update" || (c.record !== "task" && c.record !== "link")) continue;
+      for (const members of [c.set, c.was]) {
+        const n = slotted(members?.[c.record === "task" ? this.keys.calendar : "lagCalendar"]);
+        if (n !== undefined && (n > 0 || c.record === "link")) return `this row or link is on calendar ${n}, which has no key; give every calendar a key`;
+      }
+    }
+    return undefined;
   }
 
   /** Call the commit a throw left unsaved again, with the same change set. */
@@ -273,7 +296,7 @@ export class SaveQueue {
       return typeof slot === "number" ? this.made.get(`task:${slot}`) ?? (asked.has(`task:${slot}`) ? { ref: `task:${slot}` } : v) : v;
     };
     const named = (members: Record<string, unknown>): Record<string, unknown> => Object.fromEntries(Object.entries(members).map(([m, v]) => [m, point(m, v)]));
-    const changes = commit.changes.map((c, n) => {
+    const changes = commit.changes.map((c) => unslotted(c, this.keys.calendar)).map((c, n) => {
       const { task, link, set, was, ...change } = c;
       const key = c.key ?? this.made.get(at(c)) ?? null;
       const row = set && (key !== null && c.op === "create" ? { ...named(set), [this.keys.names[c.record as "task" | "link"]]: key } : named(set));
