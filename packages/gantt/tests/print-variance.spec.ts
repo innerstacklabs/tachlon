@@ -19,7 +19,7 @@ const heads = async (page: Page): Promise<string[]> => {
   return row.slice(row.indexOf("Task"));
 };
 
-test("Variance off prints no variance column, Progress on prints its four right after Task, and the PNG asks for the same columns", async ({ g }) => {
+test("Variance off prints no variance column, Progress on prints its five right after Task, and the PNG asks for the same columns", async ({ g }) => {
   const { page } = g;
   await g.open({ n: 200 });
   // The app leaves out a progress column the file has no progress for: finish one leaf.

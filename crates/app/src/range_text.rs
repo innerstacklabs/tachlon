@@ -1,8 +1,8 @@
 //! The range as text for the clipboard (gs#703, R5): a header line and one tab-separated line per
 //! visible row, in the columns the table shows from the start (ID when the file has IDs, WBS when
 //! it has WBS codes, then Task, Dur, Start, Finish, Float), then, as the table orders them, the
-//! three variance columns while a baseline is set and Actual start, Actual finish, Remaining and
-//! % complete when the file has progress. A file with neither copies the five columns alone.
+//! three variance columns while a baseline is set and Actual start, Actual finish, Remaining,
+//! % complete and Physical % when the file has progress. A file with neither copies the five columns alone.
 
 use crate::{Session, meta};
 use engine::TaskId;
