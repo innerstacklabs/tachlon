@@ -19,7 +19,7 @@ const heads = async (page: Page): Promise<string[]> => {
   return row.slice(row.indexOf("Task"));
 };
 
-test("Variance off prints no variance column, Progress on prints its four right after Task, and the PNG asks for the same columns", async ({ g }) => {
+test("Variance off prints no variance column, Progress on prints its five right after Task, and the PNG asks for the same columns", async ({ g }) => {
   const { page } = g;
   await g.open({ n: 200 });
   // The app leaves out a progress column the file has no progress for: finish one leaf.
@@ -39,7 +39,7 @@ test("Variance off prints no variance column, Progress on prints its four right 
 
   await page.locator("#progress-toggle").click();
   await g.nextFrame(2);
-  const progress = ["% complete", "Actual start", "Actual finish", "Remaining"];
+  const progress = ["% complete", "Physical %", "Actual start", "Actual finish", "Remaining"];
   expect(await heads(page), "the progress columns come after Task, as on screen, and every head prints whole").toEqual(["Task", ...progress, "Dur", "Start", "Finish", "Float"]);
 
   // The picture is page 1 of the same print: spy on the call `exportImage` makes.

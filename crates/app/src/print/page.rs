@@ -69,6 +69,7 @@ impl Session {
             "Actual finish" => &t::HEAD_ACTUAL_FINISH,
             "Remaining" => &t::HEAD_REMAINING,
             "% complete" => &t::HEAD_PERCENT_COMPLETE,
+            "Physical %" => &t::HEAD_PHYSICAL,
             "Start var." => &t::HEAD_START_VAR,
             "Finish var." => &t::HEAD_FINISH_VAR,
             "Float var." => &t::HEAD_FLOAT_VAR,

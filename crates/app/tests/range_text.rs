@@ -231,13 +231,10 @@ fn the_copy_adds_the_progress_columns_when_the_file_has_progress() {
     }
     let solution = schedule.compute().expect("computes");
     let timeline = Timeline::new(vec![0, 1, 2], 1_000.0, 400.0, 1.0);
-    let mut session = Session::new(
-        schedule,
-        solution,
-        timeline,
-        vec![TaskMeta::default(); 3],
-        clock,
-    );
+    // The first task has 6 of 8 hours left (75% complete) and a typed physical 50%.
+    let mut meta = vec![TaskMeta::default(); 3];
+    meta[0].physical = Some(5000);
+    let mut session = Session::new(schedule, solution, timeline, meta, clock);
     session.select(0);
     assert!(session.extend_selection(1).is_some());
     assert!(session.extend_selection(1).is_some());
@@ -247,23 +244,39 @@ fn the_copy_adds_the_progress_columns_when_the_file_has_progress() {
 
     assert_eq!(
         rows[0][5..],
-        ["Actual start", "Actual finish", "Remaining", "% complete"]
+        [
+            "Actual start",
+            "Actual finish",
+            "Remaining",
+            "% complete",
+            "Physical %"
+        ]
     );
     for task in 0..3u32 {
         let row = &rows[1 + task as usize];
-        assert_eq!(row.len(), 9, "no variance columns without a baseline");
+        assert_eq!(row.len(), 10, "no variance columns without a baseline");
         assert_eq!(
             row[5..],
             [
                 session.task_actual_start(task),
                 session.task_actual_finish(task),
                 session.task_remaining(task),
-                session.task_percent(task)
+                session.task_percent(task),
+                session.task_physical(task)
             ]
         );
     }
-    assert_eq!(rows[1][8], "75%");
-    assert_eq!(rows[3][5..], ["", "", "", ""], "work not started is empty");
+    assert_eq!(
+        (rows[1][8], rows[1][9]),
+        ("75%", "50%"),
+        "the derived and the typed percent sit side by side"
+    );
+    assert_eq!(rows[2][9], "", "a task with no physical percent has none");
+    assert_eq!(
+        rows[3][5..],
+        ["", "", "", "", ""],
+        "work not started is empty"
+    );
 
     set(&mut session);
     let text = session.range_text().expect("copies");

@@ -6,6 +6,7 @@ What changed in each npm release, newest first. Each entry says what you must ch
 
 ### Breaking changes
 
+- **A copy of the list (Ctrl+C, `App.list_text`), the CSV and the Excel export, and the printed page, carry a Physical % column after % complete when the file has progress.** The export grows by one column, the last, so a reader that counts columns or takes the last one reads a different cell; a file with no progress exports the same bytes as before. A layout that names `Physical %` applies only to a file with progress.
 - **`progress` beside an `actualStart` that is a date, with no `actualFinish`, now sets the remaining work, as a typed percent does, in `mount`, `update` and `setData`.** It set none, and the cell read 0%. The remaining work is the whole working hours a typed percent leaves (none for `0` or a zero duration, and `0` for `100`, which leaves the task started and not finished), and a finish the task held goes. So the dates of that task and of what follows it can move: send `actualFinish` to finish a task. A snapshot from `toPlain` leaves `progress` out beside a start with no finish, so it mounts again with the same dates.
 
 ### New

@@ -56,7 +56,7 @@
 <!-- needs: chart -->
 
 <!-- ANCHOR: copy -->
-`Ctrl+A` then `Ctrl+C` copies the visible rows as tab-separated text, which a spreadsheet pastes into cells. A filter or a collapsed summary leaves its rows out. The columns are ID (when the file has IDs), WBS (when a task has a WBS code), Task, Dur, Start, Finish and Float, then the variance columns while a baseline is set, then Actual start, Actual finish, Remaining and % complete when the file has progress.
+`Ctrl+A` then `Ctrl+C` copies the visible rows as tab-separated text, which a spreadsheet pastes into cells. A filter or a collapsed summary leaves its rows out. The columns are ID (when the file has IDs), WBS (when a task has a WBS code), Task, Dur, Start, Finish and Float, then the variance columns while a baseline is set, then Actual start, Actual finish, Remaining, % complete and Physical % when the file has progress.
 <!-- ANCHOR_END: copy -->
 
 ## Export the list
