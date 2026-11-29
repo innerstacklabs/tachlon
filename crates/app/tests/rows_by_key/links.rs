@@ -206,6 +206,22 @@ fn a_key_a_person_removed_brings_that_link_back() {
 }
 
 #[test]
+fn a_host_drop_of_a_persons_removed_link_frees_its_key_and_forgets_their_undo() {
+    let mut s = person_removes_l1();
+    s.remove_link_by_key(r#"{"key":"l1"}"#).unwrap();
+    assert_eq!((s.host_keys().link("l1"), s.history_len()), (None, (1, 0)));
+    let dep = s
+        .add_link_by_key(r#"{"key":"l1","pred":"t3","succ":"t5"}"#)
+        .unwrap();
+    assert_eq!(s.host_keys().link("l1"), Some(dep));
+    drain(&mut s);
+    assert!(
+        !s.schedule().is_dependency_live(DepId(1)),
+        "no Undo brings it back"
+    );
+}
+
+#[test]
 fn a_refused_restore_changes_nothing() {
     let mut s = person_removes_l1();
     let before = held(&s);
