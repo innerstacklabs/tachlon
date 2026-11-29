@@ -90,13 +90,15 @@ function setLinks(app: PublicApp, unit: MountOptions["durationUnit"], { adds, se
   return { unlinked, relinked, linked, changed: changed + relinked + linked };
 }
 
-/** `setData`'s moves by `App.move_task`, in the order given (each is under its parent and after its sibling by then): how many the chart took, and the refusal that stopped them. */
-function moveRows(app: PublicApp, moves: readonly Place[]): { moved: number; refusal?: { key: string; done: Refusal } } {
+/** `setData`'s moves by `App.move_task`, in the order given (each is under its parent and after its sibling by then): how many the chart took, and the refusal that stopped them. Each move keeps the row at the top of the table (`keep_place`), so a move near the table's end clamps the scroll and the next one anchors on another row: the scroll is put back to `scrollY` after the last. */
+function moveRows(app: PublicApp, moves: readonly Place[], scrollY: number): { moved: number; refusal?: { key: string; done: Refusal } } {
+  let result: ReturnType<typeof moveRows> = { moved: moves.length };
   for (const [moved, { key, parent, after }] of moves.entries()) {
     const done = readAnswer(app.move_task(key, parent, after, after === undefined));
-    if (!done.ok) return { moved, refusal: { key, done } };
+    if (!done.ok) { result = { moved, refusal: { key, done } }; break; }
   }
-  return { moved: moves.length };
+  if (moves.length > 0) app.set_scroll_y(scrollY);
+  return result;
 }
 
 /** The `Gantt` of one start; `destroy` takes down what `shell.disposers` holds, then frees the app and empties the root. */
@@ -272,7 +274,7 @@ export function createGantt(p: GanttParts): Gantt { // oxlint-disable-line max-l
           }
           added += 1;
         }
-        const { moved: shifted, refusal: stuck } = moveRows(app, moves);
+        const { moved: shifted, refusal: stuck } = moveRows(app, moves, shell.status().scrollY);
         if (stuck !== undefined) {
           const why = `task ${stuck.key} was not moved (${stuck.done.message})`;
           return { ...stuck.done, key: stuck.key, message: records.length + added + shifted > 0 || moved !== undefined ? `Partly applied: ${why}. What was applied stays; give the same rows again to move the rest.` : `Nothing changed: ${why}.`, added, moved: shifted };
