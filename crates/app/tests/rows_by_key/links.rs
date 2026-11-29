@@ -222,6 +222,17 @@ fn a_host_drop_of_a_persons_removed_link_frees_its_key_and_forgets_their_undo() 
 }
 
 #[test]
+fn a_host_drop_of_a_persons_removed_link_is_busy_during_a_gesture_and_changes_nothing() {
+    let mut s = person_removes_l1();
+    let before = held(&s);
+    let (x, y) = on(&s, C.0);
+    s.pointer_down(x, y, false);
+    let busy = s.remove_link_by_key(r#"{"key":"l1"}"#).unwrap_err();
+    assert_eq!(busy.kind, "busy");
+    assert_eq!(held(&s), before);
+}
+
+#[test]
 fn a_refused_restore_changes_nothing() {
     let mut s = person_removes_l1();
     let before = held(&s);

@@ -181,6 +181,9 @@ impl Session {
         let record = link_record(json)?;
         let dep = self.link_named(&record)?;
         if !self.schedule.is_dependency_live(dep) {
+            if self.busy() {
+                return Err(refuse(&EditError::Busy));
+            }
             self.free_link_key(dep);
             if self.history.forget(|step| on_link(step, |d| d == dep)).0 > 0 {
                 self.host.pending.truncate(0);
