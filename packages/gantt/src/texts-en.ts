@@ -37,7 +37,7 @@ export const TEXTS_EN: Readonly<Record<string, string>> = {
 // The names of the columns and fields the script writes while the chart runs (`field-names.ts`): the head cells the table adds, the hover card's rows and
 // the cell editor's name for a screen reader. A name the markup also has (`start`, `finish`, `duration`) keeps its key in `TEXTS_EN`.
 export const FIELDS_EN: Readonly<Record<string, string>> = {
-  "id": "ID", "wbs": "WBS", "percent-head": "% complete", "task-name": "Task name",
+  "id": "ID", "wbs": "WBS", "percent-head": "% complete", "physical-head": "Physical %", "physical": "Physical percent complete", "task-name": "Task name",
   "var-start": "ΔStart", "var-finish": "ΔFinish", "var-float": "ΔFloat", "var-start-title": "Start against the baseline, in working days",
   "var-finish-title": "Finish against the baseline, in working days", "var-float-title": "Float against the baseline, in working days",
   "free-float-head": "Free float", "free-float-title": "Free float, in working days of each task's own calendar",

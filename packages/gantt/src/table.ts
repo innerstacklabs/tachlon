@@ -8,6 +8,7 @@ import { nameOf } from "./field-names.js";
 import { frozenEdge } from "./frozen-edge.js";
 import { syncFreeFloatHead } from "./free-float-head.js";
 import { sayFor } from "./messages.js";
+import { PROGRESS_HEADS } from "./progress-cells.js";
 import { installRowPosition } from "./row-position.js";
 import { type Shell, watching } from "./shell.js";
 import { trackChanged } from "./table-changed.js";
@@ -22,7 +23,7 @@ export interface Table {
   sync: (s: Status) => void;
   /** Draw the rows again at the next frame. */
   invalidate: () => void;
-  /** Show or hide the four progress columns, and draw the rows again. */
+  /** Show or hide the five progress columns, and draw the rows again. */
   showProgress: (on: boolean) => void;
   /** A new schedule was opened: forget the scroll, the selection and the hover. */
   reset: () => void;
@@ -170,14 +171,8 @@ export function installTable( // oxlint-disable-line max-lines-per-function -- e
     if (hasResources) headCols?.append(Object.assign(document.createElement("span"), { className: "resources", textContent: nameOf(root, "resources") }));
   };
   showResourcesColumn();
-  // The four progress columns show when the Progress toggle is on: it starts on for a file that carries progress, asked once per opened file, like the WBS column.
+  // The five progress columns show when the Progress toggle is on: it starts on for a file that carries progress, asked once per opened file, like the WBS column.
   let hasProgress = false;
-  const PROGRESS_HEADS: [string, string][] = [
-    ["actual-start", "actual-start"],
-    ["actual-finish", "actual-finish"],
-    ["remaining", "remaining"],
-    ["percent", "percent-head"],
-  ];
   const showProgressColumns = (on: boolean): void => {
     hasProgress = on;
     for (const [cls] of PROGRESS_HEADS) headCols?.querySelector(`.${cls}`)?.remove();

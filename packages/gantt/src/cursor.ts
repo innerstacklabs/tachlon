@@ -7,11 +7,11 @@ import { drawn, modeOf, type Mode } from "./mode.js";
 import { installRangeMarks } from "./range.js";
 import { listening, type Shell } from "./shell.js";
 
-/** The table's columns, left to right; `code` is there only while the table shows the ID column, `wbs` only while it shows the WBS column, `pred` only while it shows the Predecessors column, the four progress cells (gs#703) only while it shows the progress columns. */
-const COLUMNS = ["code", "wbs", "name", "dur", "start", "finish", "float", "free-float", "pred", "actual-start", "actual-finish", "remaining", "percent"] as const;
-const PROGRESS: readonly string[] = ["actual-start", "actual-finish", "remaining", "percent"];
+/** The table's columns, left to right; `code` is there only while the table shows the ID column, `wbs` only while it shows the WBS column, `pred` only while it shows the Predecessors column, the five progress cells (gs#703) only while it shows the progress columns. */
+const COLUMNS = ["code", "wbs", "name", "dur", "start", "finish", "float", "free-float", "pred", "actual-start", "actual-finish", "remaining", "percent", "physical"] as const;
+const PROGRESS: readonly string[] = ["actual-start", "actual-finish", "remaining", "percent", "physical"];
 /** The cells that take an edit, in the order Tab walks a run of them: the name and duration, then the progress cells. */
-const RUNS: readonly (readonly EditField[])[] = [["name", "dur"], ["finish", "pred"], ["actual-start", "actual-finish", "remaining", "percent"]];
+const RUNS: readonly (readonly EditField[])[] = [["name", "dur"], ["finish", "pred"], ["actual-start", "actual-finish", "remaining", "percent", "physical"]];
 const editable = (name: Column): name is EditField => RUNS.some((run) => (run as readonly string[]).includes(name));
 type Column = (typeof COLUMNS)[number];
 

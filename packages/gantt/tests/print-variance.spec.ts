@@ -54,5 +54,5 @@ test("Variance off prints no variance column, Progress on prints its four right 
     await window.gantt!.api!.exportImage();
     return columns;
   });
-  expect(asked, "exportImage passes the columns the screen shows").toEqual(["ID", "WBS", "Task", ...progress, "Dur", "Start", "Finish", "Float"]);
+  expect(asked, "exportImage passes the columns the screen shows").toEqual(["ID", "WBS", "Task", "% complete", "Physical %", ...progress.slice(1), "Dur", "Start", "Finish", "Float"]);
 });

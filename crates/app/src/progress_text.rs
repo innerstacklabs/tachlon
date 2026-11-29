@@ -115,10 +115,10 @@ impl Session {
     }
 
     /// Whether the open schedule carries progress: a live task with an actual start, an actual
-    /// finish. A remaining alone (an XER states one on tasks not yet started, whose cells stay
-    /// empty) does not count, nor does a percent complete alone (the timeline's display value,
-    /// which the engine does not hold). The table shows the progress columns only then. It scans every task, so
-    /// the page asks once per opened file, not per frame.
+    /// finish or a physical percent. A remaining alone (an XER states one on tasks not yet started,
+    /// whose cells stay empty) does not count, nor does a percent complete alone (the timeline's
+    /// display value, which the engine does not hold). The table shows the progress columns only
+    /// then. It scans every task, so the page asks once per opened file, not per frame.
     #[expect(
         clippy::cast_possible_truncation,
         reason = "a task slot index; Schedule::add_task casts the slot count to u32 with no check against u32::MAX, so past 2^32 slots it wraps, as that id does"
@@ -126,7 +126,12 @@ impl Session {
     pub fn has_progress(&self) -> bool {
         self.schedule().tasks().iter().enumerate().any(|(i, task)| {
             self.is_live(TaskId(i as u32))
-                && (task.actual_start.is_some() || task.actual_finish.is_some())
+                && (task.actual_start.is_some()
+                    || task.actual_finish.is_some()
+                    || self
+                        .meta()
+                        .get(i)
+                        .is_some_and(|meta| meta.physical.is_some()))
         })
     }
 }

@@ -179,7 +179,7 @@ test("a drag with a baseline set keeps the progress cells under their heads, and
   await page.locator("#baseline-set").click();
   await g.nextFrame(3);
   const same = (...names: string[]): [string, string][] => names.map((name) => [name, name]);
-  const progress = same("actual-start", "actual-finish", "remaining", "percent");
+  const progress = same("actual-start", "actual-finish", "remaining", "percent", "physical");
   const variance = same("var-start", "var-finish", "var-float");
   expect(await misplaced(page, [...variance, ...progress]), "at rest every cell is under its head").toEqual([]);
   expect(await page.locator("#table-rows .row:first-child > span").count(), "a row has its variance and progress cells").toBeGreaterThan(11);

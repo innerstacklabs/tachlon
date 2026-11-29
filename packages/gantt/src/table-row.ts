@@ -1,5 +1,6 @@
 import { type HeaderRow, type PublicApp, type TableRow } from "./api.js";
 import { type Say } from "./messages.js";
+import { progressCells } from "./progress-cells.js";
 import { CHEVRON_PX, INDENT_PX } from "./task-width.js";
 
 /** A variance cell's text: Rust writes "0" for no change, which the table shows as a middot; a row with no variance is empty. */
@@ -118,14 +119,7 @@ export function buildRow(data: TableRow | HeaderRow, r: number, ctx: RowContext)
       ["var-float" + zero(varFloat) + (varFloat?.startsWith("-") || varFloat?.startsWith(">-") ? " lost" : ""), varText(varFloat)],
     );
   }
-  if (hasProgress) {
-    cells.push(
-      ["actual-start", app.task_actual_start(task)],
-      ["actual-finish", app.task_actual_finish(task)],
-      ["remaining", app.task_remaining(task)],
-      ["percent", app.task_percent(task)],
-    );
-  }
+  if (hasProgress) cells.push(...progressCells(app, task));
   if (hasResources) cells.push(["resources", holdResources || kind !== 0 ? "" : app.task_resources_text(task)]);
   if (hasWbs) cells.unshift(["wbs", app.task_wbs_code(task)]);
   if (hasCodes()) cells.unshift(["code", app.task_code(task)]);

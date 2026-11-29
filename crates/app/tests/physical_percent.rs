@@ -41,6 +41,16 @@ fn a_physical_percent_is_kept_through_save_and_reopen() {
 }
 
 #[test]
+fn a_physical_percent_alone_makes_the_schedule_progress() {
+    let progress = |physical| {
+        let document = read(saved(physical), &|| 0.0).expect("reads");
+        session_of(document.loaded).has_progress()
+    };
+    assert!(progress(Some(1250)));
+    assert!(!progress(None));
+}
+
+#[test]
 fn a_document_with_no_physical_percent_has_none_of_the_key() {
     assert!(!saved(None).contains("physical_percent"));
 }

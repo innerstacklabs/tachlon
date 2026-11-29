@@ -7,8 +7,8 @@ import { expect, test, type Gantt } from "./support/gantt";
 
 const XER = readFileSync(new URL("./fixtures/ledger-timeline.xer", import.meta.url));
 const MSPDI = readFileSync(new URL("../../../crates/import/tests/fixtures/summary.xml", import.meta.url));
-const PROGRESS_HEAD = ["Actual start", "Actual finish", "Remaining", "% complete"];
-const PROGRESS_CLASSES = ["actual-start", "actual-finish", "remaining", "percent"];
+const PROGRESS_HEAD = ["Actual start", "Actual finish", "Remaining", "% complete", "Physical %"];
+const PROGRESS_CLASSES = ["actual-start", "actual-finish", "remaining", "percent", "physical"];
 
 /** The ID track the page set from the file's longest ID (`--gantt-id-col` on the root, in px), plus its 6px gap. */
 const idTrack = (page: Page): Promise<number> =>
