@@ -152,13 +152,7 @@ impl Session {
         let links = self.schedule.dependencies();
         let old =
             |old: DepId| (links[old.0 as usize].pred, links[old.0 as usize].succ) == (pred, succ);
-        let stale = |step: &Step| match step.edit {
-            Edit::RestoreLink { dep: d }
-            | Edit::RemoveLink { dep: d }
-            | Edit::SetLink { dep: d, .. } => old(d),
-            _ => false,
-        };
-        if self.history.forget(stale).0 > 0 {
+        if self.history.forget(|step| on_link(step, old)).0 > 0 {
             self.host.pending.truncate(0);
         }
         Ok(dep)
@@ -179,13 +173,18 @@ impl Session {
         done.map(|_| ()).map_err(|e| refuse(&e))
     }
 
-    /// Remove a host link by `key`, else its ends, freeing its key; an already removed link keeps its key and Undo.
+    /// Remove a host link by `key`, else its ends, freeing its key; a link a person already removed frees its key too,
+    /// and every step on it is forgotten, so no Undo brings back a link the host dropped.
     /// # Errors
     /// `badJson`, `notUpdatable`, `noKey`, `unknownKey`, `unknownLink`, `busy`, `schedule`.
     pub fn remove_link_by_key(&mut self, json: &str) -> Result<(), UpdateError> {
         let record = link_record(json)?;
         let dep = self.link_named(&record)?;
         if !self.schedule.is_dependency_live(dep) {
+            self.free_link_key(dep);
+            if self.history.forget(|step| on_link(step, |d| d == dep)).0 > 0 {
+                self.host.pending.truncate(0);
+            }
             return Ok(());
         }
         let (revision, selected) = (self.revision, self.links.selected);
@@ -327,6 +326,14 @@ impl Session {
 }
 
 const LINK_MEMBERS: [&str; 5] = ["key", "pred", "succ", "kind", "lag"];
+
+/// Whether `step` restores, removes or sets a link `on` names.
+fn on_link(step: &Step, on: impl Fn(DepId) -> bool) -> bool {
+    match step.edit {
+        Edit::RestoreLink { dep } | Edit::RemoveLink { dep } | Edit::SetLink { dep, .. } => on(dep),
+        _ => false,
+    }
+}
 
 fn refuse(error: &EditError) -> UpdateError {
     UpdateError::new(error.kind(), None, None)

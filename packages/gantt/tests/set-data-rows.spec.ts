@@ -310,3 +310,16 @@ test("a link with a lag to a task a person deleted is answered as a refusal with
   expect(answer, "the engine's reason for the second link, not a throw").toMatchObject({ ok: false, reason: "unknownKey", key: "b", message: expect.stringContaining("Partly applied") });
   expect(await linksOf(page), "the first link stays").toEqual([["k1", "k2", "a", "FS", 0]]);
 });
+
+test("a keyed link a person removed is re-pointed by the data, not refused with duplicateKey: the same links again change nothing, and Undo does not bring the old link back", async ({ page }) => {
+  await open(page, tasks, [{ from: "t1", to: "t2", key: "l1" }]);
+  await page.evaluate(() => { window.gantt!.app.select_task(1); window.gantt!.app.step_link(true); });
+  expect(await page.evaluate(() => window.upChart.commands.deleteLink()), "the person removes the link").toMatchObject({ ok: true });
+  const next = [{ from: "t1", to: "t3", key: "l1" }];
+  expect(await page.evaluate((links) => window.upChart.setData({ links }), next), "l1 moves to k1 to k3").toMatchObject({ ok: true });
+  expect(await linksOf(page)).toEqual([["k1", "k3", "l1", "FS", 0]]);
+  expect(await page.evaluate((links) => window.upChart.setData({ links }), next.map((link) => ({ ...link }))), "the same links again").toEqual({ ok: true, updated: 0 });
+  expect(await page.evaluate(() => window.upChart.commands.undo()), "the one Undo is the person's rename").toBe(true);
+  expect(await linksOf(page), "the link the person removed stays gone").toEqual([["k1", "k3", "l1", "FS", 0]]);
+  expect(await page.evaluate(() => window.upChart.commands.undo()), "no step is left").toBe(false);
+});
