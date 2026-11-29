@@ -4,7 +4,7 @@ import { type Shell, listening } from "./shell.js";
 const SET_PROGRESS = "gantt:set-progress";
 
 /**
- * Show or hide the four progress columns, with the toolbar's button or without it: the button's click and `applyColumns` (a layout put back) both end here, so the button's `aria-pressed` and the table's flag
+ * Show or hide the five progress columns, with the toolbar's button or without it: the button's click and `applyColumns` (a layout put back) both end here, so the button's `aria-pressed` and the table's flag
  * stay in step when the button exists, and the flag is set when it does not.
  */
 export function setProgress(root: EventTarget, on: boolean): void {
@@ -12,7 +12,7 @@ export function setProgress(root: EventTarget, on: boolean): void {
 }
 
 export interface ProgressToggle {
-  /** Whether the four progress columns are shown. */
+  /** Whether the five progress columns are shown. */
   on: () => boolean;
   /** A file was opened: the columns are on when it has actuals, off when it has none. */
   opened: () => void;

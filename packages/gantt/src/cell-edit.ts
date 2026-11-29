@@ -13,10 +13,10 @@ interface CellEditor {
   error: HTMLDivElement | null;
 }
 
-/** The columns a cell edit opens on: the name, the duration, the start, the finish, the predecessors (while the ID column shows) and, while the table shows them, four progress cells (gs#703), named by their class. */
-export type EditField = "name" | "dur" | "start" | "finish" | "pred" | "actual-start" | "actual-finish" | "remaining" | "percent";
+/** The columns a cell edit opens on: the name, the duration, the start, the finish, the predecessors (while the ID column shows) and, while the table shows them, five progress cells (gs#703), named by their class. */
+export type EditField = "name" | "dur" | "start" | "finish" | "pred" | "actual-start" | "actual-finish" | "remaining" | "percent" | "physical";
 /** The progress cells' field names for `App.set_progress_field`. */
-const PROGRESS_FIELD: Partial<Record<EditField, string>> = { "actual-start": "actual_start", "actual-finish": "actual_finish", remaining: "remaining", percent: "percent" };
+const PROGRESS_FIELD: Partial<Record<EditField, string>> = { "actual-start": "actual_start", "actual-finish": "actual_finish", remaining: "remaining", percent: "percent", physical: "physical" };
 /** The key of the name a screen reader says for each editable column (`field-names.ts`). */
 const FIELD_KEY: Record<EditField, string> = {
   name: "task-name",
@@ -28,8 +28,9 @@ const FIELD_KEY: Record<EditField, string> = {
   "actual-finish": "actual-finish",
   remaining: "remaining",
   percent: "percent",
+  physical: "physical",
 };
-const EDITABLE = ["name", "dur", "start", "finish", "pred", "actual-start", "actual-finish", "remaining", "percent"] as const satisfies readonly EditField[];
+const EDITABLE = ["name", "dur", "start", "finish", "pred", "actual-start", "actual-finish", "remaining", "percent", "physical"] as const satisfies readonly EditField[];
 const EDITABLE_SELECTOR = EDITABLE.map((field) => `.${field}`).join(", ");
 const fieldOf = (cell: Element): EditField | undefined => EDITABLE.find((field) => cell.classList.contains(field));
 
@@ -114,6 +115,7 @@ export function installCellEdit( // oxlint-disable-line max-lines-per-function -
       : field === "pred" ? (app.predecessors_text(task) ?? "")
       : field === "remaining" ? app.task_remaining(task)
       : field === "percent" ? app.task_percent(task)
+      : field === "physical" ? app.task_physical(task)
       : field === "start" || field === "finish" ? original.slice(0, 10)
       : (field === "actual-start" ? app.task_actual_start(task) : app.task_actual_finish(task)).slice(0, 10);
     input.value = initial ?? oldText();

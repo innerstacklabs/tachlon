@@ -161,7 +161,7 @@ for (const file of FILES) {
     await g.nextFrame(2);
     const progress = await g.page.evaluate(() => document.getElementById("table")!.dataset.progress === "true");
     expect(progress, "the progress columns show for the XER file only").toBe(file.path.endsWith(".xer"));
-    expect(await marks(g.page), "End: the last column, same row").toEqual([{ task: tasks[2], column: progress ? "percent" : "float" }]);
+    expect(await marks(g.page), "End: the last column, same row").toEqual([{ task: tasks[2], column: progress ? "physical" : "float" }]);
     await g.page.keyboard.press("Home");
     await g.nextFrame(2);
     expect(await marks(g.page), "Home: the first column, same row").toEqual([{ task: tasks[2], column: file.first }]);

@@ -6,8 +6,8 @@ import { tableSettled } from "./support/table";
 // An MS Project file whose tasks carry no actuals.
 const MSPDI = readFileSync(new URL("../../../crates/import/tests/fixtures/summary.xml", import.meta.url));
 const PLAIN = ["Task", "Dur", "Start", "Finish", "Float"];
-const PROGRESS_HEAD = ["Actual start", "Actual finish", "Remaining", "% complete"];
-const PROGRESS_CLASSES = ["actual-start", "actual-finish", "remaining", "percent"];
+const PROGRESS_HEAD = ["Actual start", "Actual finish", "Remaining", "% complete", "Physical %"];
+const PROGRESS_CLASSES = ["actual-start", "actual-finish", "remaining", "percent", "physical"];
 
 test("the_toggle_shows_empty_progress_columns_on_a_file_with_no_actuals_and_hides_them_again", async ({ g }) => {
   const { page } = g;
@@ -44,7 +44,7 @@ test("the_toggle_shows_empty_progress_columns_on_a_file_with_no_actuals_and_hide
   expect(on.rows.length).toBeGreaterThan(0);
   for (const row of on.rows) {
     expect(row.classes).toEqual(["name", "dur", "start", "finish", "float", ...PROGRESS_CLASSES]);
-    expect(row.text.slice(5), "the progress cells are empty").toEqual(["", "", "", ""]);
+    expect(row.text.slice(5), "the progress cells are empty").toEqual(["", "", "", "", ""]);
   }
   expect(await tableSettled(page), "writes to the table over 30 idle frames with the columns on").toBe(0);
 

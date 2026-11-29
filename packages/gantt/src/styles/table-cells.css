@@ -42,11 +42,13 @@
 .gantt .row .dur,
 .gantt .row .remaining,
 .gantt .row .percent,
+.gantt .row .physical,
 .gantt [data-part=table-head] .dur,
 .gantt [data-part=table-head] .float,
 .gantt [data-part=table-head] .free-float,
 .gantt [data-part=table-head] .remaining,
-.gantt [data-part=table-head] .percent {
+.gantt [data-part=table-head] .percent,
+.gantt [data-part=table-head] .physical {
   text-align: end;
 }
 .gantt .row input.cell-edit {

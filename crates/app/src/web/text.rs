@@ -168,7 +168,13 @@ impl App {
         self.session.task_percent(i)
     }
 
-    /// Whether the open schedule carries progress. The table shows the four progress columns only
+    /// The physical percent complete of task `i` beside the derived one (`50%`, `12.5%`), or an
+    /// empty string for a task with none, a summary and a task that is absent.
+    pub fn task_physical(&self, i: u32) -> String {
+        self.session.task_physical(i)
+    }
+
+    /// Whether the open schedule carries progress. The table shows the five progress columns only
     /// then. It scans every task, so the page asks once per opened file, not per frame.
     pub fn has_progress(&self) -> bool {
         self.session.has_progress()

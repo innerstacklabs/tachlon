@@ -204,15 +204,15 @@ test("tab_and_shift_tab_walk_the_progress_cells_and_wrap_to_the_next_and_previou
   };
 
   // Unchanged text: Tab and Shift+Tab only move.
-  await open(page, first, "percent");
-  await expect(first.locator(".percent input.cell-edit")).toBeVisible();
+  await open(page, first, "physical");
+  await expect(first.locator(".physical input.cell-edit")).toBeVisible();
   await page.keyboard.press("Tab");
   await cursorAt(second, "actual-start");
   await page.keyboard.press("Enter");
   await expect(second.locator(".actual-start input.cell-edit")).toBeVisible();
 
   await page.keyboard.press("Shift+Tab");
-  await cursorAt(first, "percent");
+  await cursorAt(first, "physical");
 
   await open(page, first, "actual-finish");
   await expect(first.locator(".actual-finish input.cell-edit")).toBeVisible();

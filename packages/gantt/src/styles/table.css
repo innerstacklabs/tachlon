@@ -112,7 +112,7 @@
 .gantt [data-part=table][data-resources] { --res-track: var(--gantt-res-col); --res-w: calc(var(--gantt-res-col) + 6px); }
 .gantt .cols > .resources { order: 12; }
 .gantt [data-part=table][data-progress="true"] {
-  --progress-w: 416px;
+  --progress-w: 510px;
   /* gs#974: % complete follows Task. Task is the width the names need (task-width.ts), at most the pane less the gutter, ID, WBS and
      % complete (88px) and 22px spare, and at least 60px, so % complete is whole on open and the table keeps to its half. Where Predecessors or Resources shows, the room is the pane less the gutter, ID, WBS and that track,
      so the last column is whole beside the frozen block at the end of the scroll (#155); the 34px is the 18px gutter and a 16px scrollbar. */
@@ -154,17 +154,18 @@
 .gantt [data-part=table][data-wbs="true"] .cols {
   grid-template-columns: var(--gutter-track) var(--gantt-id-track, ) var(--gantt-wbs-col, 72px) var(--gantt-cols) var(--pred-track, ) var(--gantt-var-track, ) var(--res-track, );
 }
-/* With Progress on, `order` puts % complete after Task, then Actual start, Actual finish, Remaining, then Dur, Start, Finish, Float and the
+/* With Progress on, `order` puts % complete after Task, then Physical %, Actual start, Actual finish, Remaining, then Dur, Start, Finish, Float and the
    variance columns; the DOM order is unchanged and the tracks follow the visual order. */
 .gantt [data-part=table][data-progress="true"] .cols {
   /* The tracks' sum: a narrower row ends a frozen cell early. */
   min-width: calc(var(--progress-task) + 154px + 2 * var(--gantt-date-col) + var(--ids-w) + var(--wbs-w) + var(--pred-w) + var(--variance-w) + var(--progress-w) + var(--res-w, 0px) + var(--free-float-w, 0px) - var(--hidden-w, 0px));
-  grid-template-columns: var(--gutter-track) var(--gantt-id-track, ) var(--progress-task) 88px 116px 116px 72px var(--movable-tracks) var(--pred-track, ) var(--gantt-var-track, ) var(--res-track, );
+  grid-template-columns: var(--gutter-track) var(--gantt-id-track, ) var(--progress-task) 88px 88px 116px 116px 72px var(--movable-tracks) var(--pred-track, ) var(--gantt-var-track, ) var(--res-track, );
 }
 .gantt [data-part=table][data-wbs="true"][data-progress="true"] .cols {
-  grid-template-columns: var(--gutter-track) var(--gantt-id-track, ) var(--gantt-wbs-col, 72px) var(--progress-task) 88px 116px 116px 72px var(--movable-tracks) var(--pred-track, ) var(--gantt-var-track, ) var(--res-track, );
+  grid-template-columns: var(--gutter-track) var(--gantt-id-track, ) var(--gantt-wbs-col, 72px) var(--progress-task) 88px 88px 116px 116px 72px var(--movable-tracks) var(--pred-track, ) var(--gantt-var-track, ) var(--res-track, );
 }
-.gantt [data-part=table][data-progress="true"] .cols > .percent { order: 1; }
+.gantt [data-part=table][data-progress="true"] .cols > .percent { order: 0; }
+.gantt [data-part=table][data-progress="true"] .cols > .physical { order: 1; }
 .gantt [data-part=table][data-progress="true"] .cols > .actual-start { order: 2; }
 .gantt [data-part=table][data-progress="true"] .cols > .actual-finish { order: 3; }
 .gantt [data-part=table][data-progress="true"] .cols > .remaining { order: 4; }
@@ -332,6 +333,7 @@
 .gantt [data-part=table][data-edge-cut="actual-finish"] .cols > .actual-finish,
 .gantt [data-part=table][data-edge-cut="remaining"] .cols > .remaining,
 .gantt [data-part=table][data-edge-cut="percent"] .cols > .percent,
+.gantt [data-part=table][data-edge-cut="physical"] .cols > .physical,
 .gantt [data-part=table][data-edge-cut="resources"] .cols > .resources {
   opacity: 0;
 }

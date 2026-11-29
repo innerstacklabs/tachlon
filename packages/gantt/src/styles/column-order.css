@@ -1,6 +1,6 @@
 /* The order of Dur, Start, Finish, Float and Free float (column-order.ts). The Columns menu sets --order-<column> (1 to 5) and --track-1 to --track-5 on the
    table; the cells take their `order` from the first and the grid takes its tracks from the second, so the head and every row follow the DOM
-   order unchanged. --order-base is 4 with Progress on, so the five come after % complete, Actual start, Actual finish and Remaining; the
+   order unchanged. --order-base is 4 with Progress on, so the five come after % complete, Physical %, Actual start, Actual finish and Remaining; the
    variance cells come after them (the order the Progress rules gave them, now for both layouts). With no order set the defaults are the
    table's own order. */
 .gantt [data-part=table] {
