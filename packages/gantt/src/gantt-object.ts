@@ -16,7 +16,7 @@ import { localDate, measureText, printColumns } from "./print-sheet.js";
 import type { Gantt, MountOptions } from "./index.js";
 import { lagMinutes, pushHostEntry, send, toApp, update } from "./update.js";
 import { readAnswer, refused, type Refusal } from "./edit-result.js";
-import { rowsChanged, type LinkChange, type LinkChanges, type SetData } from "./host-data.js";
+import { rowsChanged, type LinkChange, type LinkChanges, type Place, type SetData } from "./host-data.js";
 import type { UpdateResult } from "./gantt-types.js";
 import type { FieldMap } from "./field-map.js";
 import type { HasOn } from "./events.js";
@@ -88,6 +88,15 @@ function setLinks(app: PublicApp, unit: MountOptions["durationUnit"], { adds, se
     linked += 1;
   }
   return { unlinked, relinked, linked, changed: changed + relinked + linked };
+}
+
+/** `setData`'s moves by `App.move_task`, in the order given (each is under its parent and after its sibling by then): how many the chart took, and the refusal that stopped them. */
+function moveRows(app: PublicApp, moves: readonly Place[]): { moved: number; refusal?: { key: string; done: Refusal } } {
+  for (const [moved, { key, parent, after }] of moves.entries()) {
+    const done = readAnswer(app.move_task(key, parent, after, after === undefined));
+    if (!done.ok) return { moved, refusal: { key, done } };
+  }
+  return { moved: moves.length };
 }
 
 /** The `Gantt` of one start; `destroy` takes down what `shell.disposers` holds, then frees the app and empties the root. */
@@ -247,10 +256,9 @@ export function createGantt(p: GanttParts): Gantt { // oxlint-disable-line max-l
       const rows = { ...p.fields.data({ tasks: custom.tasks.rows, links: custom.links.rows }), dataDate: data.dataDate };
       const answer = p.setData(rows, shell.status().epoch, (records, day, adds, drops, links, moves) => {
         if ((JSON.parse(app.task_slots(adds.map(({ record }) => record.key))) as (number | null)[]).some((slot) => slot !== null)) return rowsChanged("a task of the rows that the chart lacks has a key it already holds.");
-        if (moves.length > 0) return rowsChanged("a task was moved in the list or given another parent, which the chart does not apply yet.");
         const moved = day === undefined ? undefined : commands.setDataDate(day);
         if (moved !== undefined && !moved.ok) return moved;
-        if (records.length + adds.length + drops.length + links.adds.length + links.sets.length + links.drops.length > 0 && p.busy()) return refused("busy");
+        if (records.length + adds.length + moves.length + drops.length + links.adds.length + links.sets.length + links.drops.length > 0 && p.busy()) return refused("busy");
         const read = toApp(app, p.unit, p.dateForm, [...records, ...adds.map(({ record }) => record)]);
         if (!Array.isArray(read)) return read;
         const set = records.length === 0 ? Object.freeze({ ok: true as const, updated: 0 }) : send(app, read.slice(0, records.length), p.wrote);
@@ -264,11 +272,16 @@ export function createGantt(p: GanttParts): Gantt { // oxlint-disable-line max-l
           }
           added += 1;
         }
+        const { moved: shifted, refusal: stuck } = moveRows(app, moves);
+        if (stuck !== undefined) {
+          const why = `task ${stuck.key} was not moved (${stuck.done.message})`;
+          return { ...stuck.done, key: stuck.key, message: records.length + added + shifted > 0 || moved !== undefined ? `Partly applied: ${why}. What was applied stays; give the same rows again to move the rest.` : `Nothing changed: ${why}.`, added, moved: shifted };
+        }
         const { unlinked, relinked, linked, changed, refusal } = setLinks(app, p.unit, links);
         if (refusal !== undefined) {
           const { link, done, what } = refusal;
           const why = `link ${link.key ?? `${link.pred} to ${link.succ}`} ${what} (${done.message})`;
-          return { ...done, ...(link.key === undefined ? {} : { key: link.key }), message: records.length + added + changed > 0 || moved !== undefined ? `Partly applied: ${why}. What was applied stays; give the same rows again to apply the rest.` : `Nothing changed: ${why}.`, added, unlinked, relinked, linked };
+          return { ...done, ...(link.key === undefined ? {} : { key: link.key }), message: records.length + added + shifted + changed > 0 || moved !== undefined ? `Partly applied: ${why}. What was applied stays; give the same rows again to apply the rest.` : `Nothing changed: ${why}.`, added, moved: shifted, unlinked, relinked, linked };
         }
         const slots = JSON.parse(app.task_slots(drops)) as (number | null)[]; // a key no live task holds (a row a person deleted) stays as it is: their Undo and its columns too
         const removed: string[] = [];
@@ -278,13 +291,13 @@ export function createGantt(p: GanttParts): Gantt { // oxlint-disable-line max-l
           if (done !== undefined && !done.ok) {
             p.fields.custom.drop("tasks", removed);
             const why = `task ${key} was not dropped (${done.message})`;
-            return { ...done, key, message: records.length + added + changed + removed.length > 0 || moved !== undefined ? `Partly applied: ${why}. What was applied stays; give the same rows again to drop the rest.` : `Nothing changed: ${why}.`, added, unlinked, relinked, linked, dropped: i, skipped };
+            return { ...done, key, message: records.length + added + shifted + changed + removed.length > 0 || moved !== undefined ? `Partly applied: ${why}. What was applied stays; give the same rows again to drop the rest.` : `Nothing changed: ${why}.`, added, moved: shifted, unlinked, relinked, linked, dropped: i, skipped };
           }
           if (done === undefined) skipped.push(key);
           else removed.push(key);
         }
         p.fields.custom.drop("tasks", removed);
-        return { ...set, updated: set.updated + added + changed + removed.length, skipped };
+        return { ...set, updated: set.updated + added + shifted + changed + removed.length, skipped };
       }, (keys) => (JSON.parse(app.task_slots(keys)) as (number | null)[]).map((slot) => slot !== null));
       if (answer.ok) [custom.tasks, custom.links].forEach((taken) => taken.commit());
       return answer;
