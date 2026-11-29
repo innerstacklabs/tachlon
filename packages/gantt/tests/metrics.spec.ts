@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { frameStats, judge, percentile, type FrameStats, type Summary } from "../src/metrics";
+import { frameStats, judge, percentile, Rolling, type FrameStats, type Summary } from "../src/metrics";
 
 // The rules that decide whether a measured run passes (docs/MEASURING.md): nearest-rank percentiles, the missed-frame cut at
 // 1.5 P, and the PASS or MISS limits. Pure functions, so the spec runs in Node with no page.
@@ -20,6 +20,16 @@ test("a missed frame is an interval over 1.5 periods", () => {
   expect(stats.missed).toBe(2);
   expect(stats.missedPct).toBe(50);
   expect(frameStats([], 10).missedPct).toBeNaN();
+});
+
+test("Rolling overwrites its oldest value once it is full", () => {
+  const rolling = new Rolling(3);
+  rolling.push(1);
+  rolling.push(2);
+  expect(rolling.window).toEqual([1, 2]);
+  rolling.push(3);
+  rolling.push(4);
+  expect(rolling.window).toEqual([4, 2, 3]);
 });
 
 const P = 16;
