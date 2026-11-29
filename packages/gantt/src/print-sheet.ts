@@ -20,11 +20,11 @@ export function measureText(text: string, size: number): number {
 }
 
 const HEADS: Record<Movable, string> = { dur: "Dur", start: "Start", finish: "Finish", float: "Float", "free-float": "Free float" };
-const PROGRESS_HEADS = ["% complete", "Physical %", "Actual start", "Actual finish", "Remaining"];
+const PROGRESS_HEADS = ["% complete", "Actual start", "Actual finish", "Remaining"];
 const VARIANCE_HEADS = ["Start variance", "Finish variance", "Float variance"];
 
 /**
- * The list columns the screen shows, by the names `App.print_pages` takes, in the screen's order: ID, WBS and Task, the five progress columns while the
+ * The list columns the screen shows, by the names `App.print_pages` takes, in the screen's order: ID, WBS and Task, the four progress columns while the
  * Progress button has them on, then Dur, Start, Finish and Float in the table's order less those the Columns menu hid, then the three variance columns
  * unless the Variance button hid them. The app leaves out a column the file has none of (no IDs, no baseline, no progress). `undefined` without a table:
  * every column prints.

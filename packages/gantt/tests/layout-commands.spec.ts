@@ -60,7 +60,7 @@ test("a chart mounted without the toolbar takes the Progress and Variance column
   const read = () => page.evaluate(() => window.hostCommands!.layoutJson("Saved"));
   const layout = JSON.parse((await read()) as string) as { columns: string[] };
   expect(layout.columns, "Progress is off and Variance is on to start").toEqual(["ID", "WBS", "Task", "Dur", "Start", "Finish", "Float", "Start variance", "Finish variance", "Float variance"]);
-  const wanted = ["ID", "WBS", "Task", "% complete", "Physical %", "Actual start", "Actual finish", "Remaining", "Dur", "Start", "Finish", "Float"];
+  const wanted = ["ID", "WBS", "Task", "% complete", "Actual start", "Actual finish", "Remaining", "Dur", "Start", "Finish", "Float"];
   const result = await page.evaluate((json) => window.hostCommands!.applyLayout(json), JSON.stringify({ ...layout, columns: wanted }));
   expect(result).toMatchObject({ ok: true });
   await g.nextFrame(3);

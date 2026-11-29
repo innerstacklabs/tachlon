@@ -164,11 +164,11 @@
 .gantt [data-part=table][data-wbs="true"][data-progress="true"] .cols {
   grid-template-columns: var(--gutter-track) var(--gantt-id-track, ) var(--gantt-wbs-col, 72px) var(--progress-task) 88px 88px 116px 116px 72px var(--movable-tracks) var(--pred-track, ) var(--gantt-var-track, ) var(--res-track, );
 }
-.gantt [data-part=table][data-progress="true"] .cols > .percent { order: 1; }
-.gantt [data-part=table][data-progress="true"] .cols > .physical { order: 2; }
-.gantt [data-part=table][data-progress="true"] .cols > .actual-start { order: 3; }
-.gantt [data-part=table][data-progress="true"] .cols > .actual-finish { order: 4; }
-.gantt [data-part=table][data-progress="true"] .cols > .remaining { order: 5; }
+.gantt [data-part=table][data-progress="true"] .cols > .percent { order: 0; }
+.gantt [data-part=table][data-progress="true"] .cols > .physical { order: 1; }
+.gantt [data-part=table][data-progress="true"] .cols > .actual-start { order: 2; }
+.gantt [data-part=table][data-progress="true"] .cols > .actual-finish { order: 3; }
+.gantt [data-part=table][data-progress="true"] .cols > .remaining { order: 4; }
 .gantt [data-part=table-head] .cols {
   align-items: center;
   box-sizing: border-box;

@@ -4,6 +4,7 @@
 use super::document_round_trip::{refusal, session_of};
 use app::document::{Extras, read, write};
 use app::load_bytes;
+use engine::TaskId;
 use import::ProjectSelection;
 use xer::synth::{Spec, write as synth_xer};
 
@@ -42,12 +43,12 @@ fn a_physical_percent_is_kept_through_save_and_reopen() {
 
 #[test]
 fn a_physical_percent_alone_makes_the_schedule_progress() {
-    let progress = |physical| {
-        let document = read(saved(physical), &|| 0.0).expect("reads");
-        session_of(document.loaded).has_progress()
-    };
-    assert!(progress(Some(1250)));
-    assert!(!progress(None));
+    let mut s = crate::start_edit::session();
+    assert!(!s.has_progress(), "no actual and no physical percent");
+    s.set_physical_text(TaskId(0), "50").expect("sets");
+    assert!(s.has_progress());
+    s.set_physical_text(TaskId(0), "").expect("clears");
+    assert!(!s.has_progress());
 }
 
 #[test]
