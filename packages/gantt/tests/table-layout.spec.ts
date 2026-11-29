@@ -1,4 +1,4 @@
-// The task table with every column a file can turn on (gs#805, ruled by karpathy): the ID, WBS and four progress columns at 1280 px.
+// The task table with every column a file can turn on (gs#805, ruled by karpathy): the ID, WBS and five progress columns at 1280 px.
 // The Task column keeps a minimum width from a token, the table scrolls sideways when the columns need more than the pane, and the
 // Task, ID and WBS columns stay at the left while the rest scroll. one-project.xer has activity IDs, WBS codes and actuals.
 import { readFileSync } from "node:fs";

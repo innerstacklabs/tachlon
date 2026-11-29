@@ -81,7 +81,7 @@ test("a file with activity IDs gets an ID column, and a file without them takes 
   const xer = await readTable(g.page);
   expect(xer.ids).toBe("true");
   // The fixture also has WBS short names, so the WBS column (wbs-column.spec.ts) sits between the ID and the name, and it has actuals, so
-  // the Predecessors column and the four progress columns follow the float (table-layout.spec.ts holds how they share the pane).
+  // the Predecessors column and the five progress columns follow the float (table-layout.spec.ts holds how they share the pane).
   expect(xer.head).toEqual(["ID", "WBS", "Task", "Dur", "Start", "Finish", "Float", "Predecessors", ...PROGRESS_HEAD]);
   expect(xer.rows.length).toBeGreaterThan(5);
   let activities = 0;

@@ -1,4 +1,4 @@
-// The Progress button (gs#703): the four progress columns show, empty, on a file with no actuals, and go again.
+// The Progress button (gs#703): the five progress columns show, empty, on a file with no actuals, and go again.
 import { readFileSync } from "node:fs";
 import { expect, test } from "./support/gantt";
 import { tableSettled } from "./support/table";
