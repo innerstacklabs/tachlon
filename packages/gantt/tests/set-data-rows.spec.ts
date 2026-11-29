@@ -149,9 +149,32 @@ test("a deleted row the data gives again is a new row while it is still deleted,
   await page.evaluate((next) => window.upChart.setData({ tasks: next }), without("k5"));
   expect(await page.evaluate(() => window.upChart.commands.undo())).toBe(true);
   const before = await names(page);
-  expect(await page.evaluate((next) => window.upChart.setData({ tasks: next }), [...without("k5"), owned[5]!]), "k5 at the end is a move").toMatchObject({ ok: false, reason: "rowsChanged", message: expect.stringContaining("moved") });
-  expect(await names(page), "nothing changed").toEqual(before);
-  expect(await page.evaluate((next) => window.upChart.setData({ tasks: next }), owned.map((task) => (task.key === "k5" ? { ...task, parent: "t4" } : task))), "k5 under k4 is a move").toMatchObject({ ok: false, reason: "rowsChanged", message: expect.stringContaining("another parent") });
+  expect(await page.evaluate((next) => window.upChart.setData({ tasks: next }), [...without("k5"), owned[5]!]), "k5 at the end is a move").toEqual({ ok: true, updated: 1 });
+  expect(await names(page), "k5 went to the end").toEqual([...before.filter((key) => key !== "k5"), "k5"]);
+  expect(await page.evaluate((next) => window.upChart.setData({ tasks: next }), owned.map((task) => (task.key === "k5" ? { ...task, parent: "t4" } : task))), "k5 under k4 is a move").toEqual({ ok: true, updated: 1 });
+  const now = await saved(page);
+  expect(now.find((task) => task.key === "k5")!.parent, "k5 is a child of k4").toBe(now.findIndex((task) => task.key === "k4"));
+});
+
+test("setData moves the rows its data places elsewhere: selection, scroll and the earlier rename's undo hold, the table follows, and it is no edit", async ({ page }) => {
+  await open(page);
+  const before = await table(page);
+  expect(before.top, "the table is scrolled to its end").toBe(before.height - 394);
+  const moved = [tasks[12]!, ...tasks.slice(0, 12), ...tasks.slice(13, 15), ...tasks.slice(16), tasks[15]!].map((task) => (task.key === "k1" ? { ...task, parent: "t3" } : task));
+  expect(await page.evaluate((next) => window.upChart.setData({ tasks: next }), moved), "k12 first, k15 last, k1 under k3").toEqual({ ok: true, updated: 3 });
+  const now = await saved(page);
+  expect(now.map((task) => task.key), "k12 first, k1 after k3 as its child, k15 last").toEqual(["k12", "k0", "k2", "k3", "k1", ...tasks.slice(4, 12).map((task) => task.key), "k13", "k14", ...tasks.slice(16).map((task) => task.key), "k15"]);
+  expect(now.find((task) => task.key === "k1")!.parent, "k1 is a child of k3").toBe(now.findIndex((task) => task.key === "k3"));
+  await expect.poll(async () => {
+    const shown = await page.evaluate(() => [...document.querySelectorAll("#table-rows .row")].map((row) => [Number(row.getAttribute("data-row")), row.querySelector(".name")?.textContent] as const));
+    return shown.length > 5 && shown.every(([row, name]) => name === now[row]!.name);
+  }, "the table rows show the new order").toBe(true);
+  await expect.poll(() => table(page).then((after) => [after.rows, after.height, after.top, after.selected]), "the same rows, and the scroll and the selection are as they were").toEqual([before.rows, before.height, before.top, before.selected]);
+  await frames(page); // that nothing happened is one read after the frames wait: there is no condition to wait for
+  expect(await page.evaluate(() => window.edits), "a move is not an edit").toEqual([]);
+  expect(await page.evaluate((next) => window.upChart.setData({ tasks: next }), moved), "the same rows again").toEqual({ ok: true, updated: 0 });
+  expect(await page.evaluate(() => window.upChart.commands.undo())).toBe(true);
+  expect((await saved(page)).find((task) => task.key === "k2")!.name, "the one Undo is the person's rename").toBe("Task 2");
 });
 
 test("a bad record on the second add keeps the first and corrected rows add the rest; a key the chart already holds refuses the whole call", async ({ page }) => {
