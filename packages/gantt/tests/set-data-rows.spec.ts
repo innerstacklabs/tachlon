@@ -158,8 +158,11 @@ test("a deleted row the data gives again is a new row while it is still deleted,
 
 test("setData moves the rows its data places elsewhere: selection, scroll and the earlier rename's undo hold, the table follows, and it is no edit", async ({ page }) => {
   await open(page);
+  await page.evaluate(() => { document.getElementById("table-body")!.scrollTop = 48; }); // off the end of the table, which the engine's own scroll limit can sit short of
+  await frames(page);
   const before = await table(page);
-  const moved = [tasks[12]!, ...tasks.slice(0, 12), ...tasks.slice(13, 15), ...tasks.slice(16), tasks[15]!].map((task) => (task.key === "k1" ? { ...task, parent: "t3" } : task));
+  expect(before.top, "the table is scrolled").toBe(48);
+  const moved =[tasks[12]!, ...tasks.slice(0, 12), ...tasks.slice(13, 15), ...tasks.slice(16), tasks[15]!].map((task) => (task.key === "k1" ? { ...task, parent: "t3" } : task));
   expect(await page.evaluate((next) => window.upChart.setData({ tasks: next }), moved), "k12 first, k15 last, k1 under k3").toEqual({ ok: true, updated: 3 });
   const now = await saved(page);
   expect(now.map((task) => task.key), "k12 first, k1 after k3 as its child, k15 last").toEqual(["k12", "k0", "k2", "k3", "k1", ...tasks.slice(4, 12).map((task) => task.key), "k13", "k14", ...tasks.slice(16).map((task) => task.key), "k15"]);
