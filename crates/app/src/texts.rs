@@ -157,6 +157,7 @@ texts! {
     HEAD_ACTUAL_FINISH "headActualFinish" "Actual finish";
     HEAD_REMAINING "headRemaining" "Remaining";
     HEAD_PERCENT_COMPLETE "headPercentComplete" "% complete";
+    HEAD_PHYSICAL "headPhysical" "Physical %";
     HEAD_START_VAR "headStartVar" "Start var.";
     HEAD_FINISH_VAR "headFinishVar" "Finish var.";
     HEAD_FLOAT_VAR "headFloatVar" "Float var.";

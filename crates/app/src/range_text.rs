@@ -102,6 +102,7 @@ impl Session {
         }
         if progress {
             header.extend(["Actual start", "Actual finish", "Remaining", "% complete"]);
+            header.push("Physical %"); // stored, never derived: empty for a task with none
         }
 
         let mut rows = vec![header.iter().map(ToString::to_string).collect()];
@@ -155,6 +156,7 @@ impl Session {
                     self.task_actual_finish(task),
                     self.task_remaining(task),
                     self.task_percent(task),
+                    self.task_physical(task),
                 ]);
             }
             rows.push(cells);

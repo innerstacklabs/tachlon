@@ -144,7 +144,7 @@ fn a_free_float_column_prints_where_the_columns_name_it_and_only_then() {
 fn progress_off_prints_no_progress_columns_on_a_file_with_actuals() {
     let session = session(true);
     // With no columns named, every column the file has is a cell.
-    assert_eq!(head(&session, None).len(), 11);
+    assert_eq!(head(&session, None).len(), 12);
     let off = names(&["Task", "Dur", "Start", "Finish", "Float"]);
     assert_eq!(head(&session, Some(&off)), off);
     let on = head(
@@ -160,6 +160,7 @@ fn every_column_the_screen_shows_prints_whole_with_progress_on() {
     let columns = names(&[
         "Task",
         "% complete",
+        "Physical %",
         "Actual start",
         "Actual finish",
         "Remaining",
@@ -181,13 +182,13 @@ fn every_column_the_screen_shows_prints_whole_with_progress_on() {
 }
 
 /// ID, WBS, the progress and the variance columns, with the screen's others between them, in the screen's order.
-const ALL: &str = "ID,WBS,Task,% complete,Actual start,Actual finish,Remaining,Dur,Start,Finish,Float,Start variance,Finish variance,Float variance";
+const ALL: &str = "ID,WBS,Task,% complete,Physical %,Actual start,Actual finish,Remaining,Dur,Start,Finish,Float,Start variance,Finish variance,Float variance";
 
 #[test]
 fn a_narrow_timeline_names_its_months() {
     // Three tasks 100 days apart, January to July: a month is 22 px or so of the panel.
     let session = spread(true, 100, true);
-    let columns = names(&ALL.split(',').collect::<Vec<_>>()[2..11]);
+    let columns = names(&ALL.split(',').collect::<Vec<_>>()[2..12]);
     let svg = &session.print_pages_on("Plan", "", PageSize::Letter, Some(&columns), None, None)[0];
     // The panel's text in the page's ink is the months' names; the axis's own labels are in the theme's colours.
     let panel = svg
@@ -228,7 +229,7 @@ fn every_column_prints_whole_with_id_wbs_variance_and_progress_on() {
 }
 
 /// What [`ALL`] prints as heads: the variance columns are "Start var.", "Finish var." and "Float var.".
-const PRINTED: &str = "ID,WBS,Task,% complete,Actual start,Actual finish,Remaining,Dur,Start,Finish,Float,Start var.,Finish var.,Float var.";
+const PRINTED: &str = "ID,WBS,Task,% complete,Physical %,Actual start,Actual finish,Remaining,Dur,Start,Finish,Float,Start var.,Finish var.,Float var.";
 
 #[test]
 fn the_variance_heads_print_short() {
@@ -236,16 +237,16 @@ fn the_variance_heads_print_short() {
     common::baseline::set(&mut session);
     let columns = names(&ALL.split(',').collect::<Vec<_>>());
     let printed = head(&session, Some(&columns));
-    assert_eq!(printed[11..], ["Start var.", "Finish var.", "Float var."]);
+    assert_eq!(printed[12..], ["Start var.", "Finish var.", "Float var."]);
 }
 
 #[test]
 fn a_long_wbs_code_keeps_its_last_part() {
     // Long ID and WBS codes with every column on: the list is full and WBS shrinks below its code.
     let session = session(true);
-    let columns = names(&ALL.split(',').take(11).collect::<Vec<_>>());
+    let columns = names(&ALL.split(',').take(12).collect::<Vec<_>>());
     let all = cells(&session, Some(&columns));
-    for (row, cell) in all.iter().skip(1).step_by(11).skip(1).enumerate() {
+    for (row, cell) in all.iter().skip(1).step_by(12).skip(1).enumerate() {
         let tail = format!(".LONG.{row}");
         assert!(
             cell.2.starts_with('…') && cell.2.ends_with(&tail),
