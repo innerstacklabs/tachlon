@@ -57,8 +57,8 @@ pub(super) struct Values {
     pub(super) name: String,
     color: Option<[u8; 4]>,
     label: Option<String>,
-    progress: Option<Progress>,
-    percent: Option<u8>,
+    pub(super) progress: Option<Progress>,
+    pub(super) percent: Option<u8>,
 }
 
 /// A task and what a record sets on it, beside what it held.
@@ -66,10 +66,10 @@ pub(super) type Written = (TaskId, (Values, Values));
 
 /// A task's actual start, actual finish and remaining work: the three a percent sets.
 #[derive(Clone, Copy, PartialEq, Eq)]
-struct Progress {
-    start: Option<Instant>,
-    finish: Option<Instant>,
-    remaining: Option<Minutes>,
+pub(super) struct Progress {
+    pub(super) start: Option<Instant>,
+    pub(super) finish: Option<Instant>,
+    pub(super) remaining: Option<Minutes>,
 }
 
 fn pin_of(pin: Option<Pin>, member: &str) -> Option<Instant> {
@@ -100,7 +100,7 @@ impl Session {
 
     /// [`Session::update_tasks`]'s work, answering the records written beside what each held, for
     /// [`Session::host_edit`]. With `undoable` a record whose Undo the engine would refuse is refused
-    /// (`hasActuals`, `notAllowed`), and a call that changes no value answers without a solve.
+    /// (`notUpdatable`, `notAllowed`), and a call that changes no value answers without a solve.
     pub(super) fn apply_records(
         &mut self,
         json: &str,
@@ -128,7 +128,10 @@ impl Session {
         }
         if undoable {
             self.undo_refusal(&planned)?;
-            if (planned.iter()).all(|(task, (new, old))| new.steps_back(old, *task).is_empty()) {
+            let unchanged = |(task, (new, old)): &Written| {
+                new.percent.is_none() && new.steps_back(old, *task).is_empty()
+            };
+            if planned.iter().all(unchanged) {
                 let differs = self.differences(records, &planned)?;
                 let tasks = planned.len();
                 return Ok((
@@ -188,9 +191,9 @@ impl Session {
         Ok((updated, planned))
     }
 
-    /// The first record of `planned` whose Undo would be refused: one that sets progress, an actual date or remaining
-    /// work (`hasActuals`: no undo step holds them yet), or whose put-back the profile check of Undo's gate refuses
-    /// (`notAllowed`, what it names in `member`): the same function answers, so no copy of it can fall behind.
+    /// The first record of `planned` whose Undo would be refused: one that changes a color or label (no undo step
+    /// holds them), or whose put-back the profile check of Undo's gate refuses (`notAllowed`, what it names in
+    /// `member`): the same function answers, so no copy of it can fall behind.
     fn undo_refusal(&self, planned: &[Written]) -> Result<(), UpdateError> {
         for (at, (task, (new, old))) in planned.iter().enumerate() {
             let back: Vec<_> = (new.steps_back(old, *task).into_iter())
@@ -198,9 +201,6 @@ impl Session {
                 .collect();
             if let Some(member) = new.look_changed(old) {
                 return Err(UpdateError::new("notUpdatable", Some(at), Some(member)));
-            }
-            if new.percent.is_some() || new.progress.is_some() {
-                return Err(UpdateError::new("hasActuals", Some(at), None));
             }
             if let Err(error) = self.refuse_unallowed(&Plan::Group(&back, Source::Host)) {
                 let what = match &error {

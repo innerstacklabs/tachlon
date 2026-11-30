@@ -256,31 +256,106 @@ fn a_rollback_past_a_host_edit_of_a_task_with_actual_dates_restores_the_state_be
 }
 
 #[test]
-fn a_record_that_sets_actuals_is_refused_and_an_unchanged_call_changes_nothing() {
-    let mut s = renamed();
-    let edit = Edit::SetProgress {
-        task: TaskId(1),
-        actual_start: Some(0),
-        actual_finish: None,
-        remaining: None,
-    };
-    s.edit(edit).unwrap();
-    s.take_commits();
+fn an_unchanged_call_changes_nothing() {
+    let mut s = begun(false);
     let before = (s.history_len(), s.revision());
-    for (record, kind) in [
-        (r#"{"key":"a","progress":50}"#, "hasActuals"),
-        (r#"{"key":"a","actualStart":"2026-03-02"}"#, "hasActuals"),
-        (r#"{"key":"b","actualFinish":"2026-03-02"}"#, "hasActuals"),
-        (r#"{"key":"b","remaining":60}"#, "hasActuals"),
-    ] {
-        let error = s.host_edit(&format!("[{record}]")).unwrap_err();
-        assert_eq!((error.kind, error.record), (kind, Some(0)), "{record}");
-    }
     let duration = s.schedule().tasks()[2].duration;
-    let same = format!(r#"[{{"key":"c","duration":{duration}}}]"#);
+    let same = format!(r#"[{{"key":"c","duration":{duration}}},{{"key":"b","remaining":null}}]"#);
     assert_eq!(s.host_edit(&same).unwrap().solves, 0);
     assert_eq!((s.history_len(), s.revision()), before);
     assert!(s.take_commits().starts_with(r#"{"commits":[],"#));
+}
+
+/// A task `b` in each state, and a record that sets its progress, an actual date or remaining work.
+const SETS: [(&str, &str); 11] = [
+    ("unstarted", r#""progress":50"#),
+    ("unstarted", r#""progress":100"#),
+    ("unstarted", r#""actualStart":"2026-01-06""#),
+    ("started", r#""progress":0"#),
+    ("started", r#""progress":50"#),
+    ("started", r#""progress":100"#),
+    ("started", r#""actualFinish":"2026-01-06""#),
+    ("started", r#""remaining":60"#),
+    ("finished", r#""progress":50"#),
+    ("finished", r#""actualFinish":"2026-01-07""#),
+    ("finished", r#""remaining":60"#),
+];
+
+fn in_state(state: &str) -> Session {
+    match state {
+        "unstarted" => renamed(),
+        _ => begun(state == "finished"),
+    }
+}
+
+#[test]
+fn a_host_edit_that_sets_progress_or_actual_dates_is_one_step_that_undoes_and_redoes() {
+    let extras = Extras {
+        name: "u",
+        notes: &[],
+        source: None,
+    };
+    for (state, set) in SETS {
+        let (mut s, case) = (in_state(state), format!("{state} {set}"));
+        let (before, record) = (write(&s, &extras), format!(r#"[{{"key":"b",{set}}}]"#));
+        s.host_edit(&record)
+            .unwrap_or_else(|e| panic!("{case}: {e:?}"));
+        let after = write(&s, &extras);
+        assert!(after != before && solved(&s), "{case}");
+        assert!(s.undo().unwrap(), "{case}");
+        assert!(write(&s, &extras) == before && solved(&s), "{case}");
+        assert!(s.redo().unwrap(), "{case}");
+        assert!(write(&s, &extras) == after && solved(&s), "{case}");
+    }
+}
+
+#[test]
+fn the_undo_of_a_progress_edit_reports_the_actual_dates_and_remaining_work_swapped() {
+    for (state, set) in SETS {
+        let (mut s, case) = (in_state(state), format!("{state} {set}"));
+        s.host_edit(&format!(r#"[{{"key":"b",{set}}}]"#)).unwrap();
+        let host = commit(&mut s);
+        assert!(s.undo().unwrap());
+        let undo = commit(&mut s);
+        let fields = host["changes"].as_array().unwrap().iter();
+        let fields: Vec<_> = fields.map(|c| c["field"].as_str().unwrap()).collect();
+        assert!(!fields.is_empty(), "{case}");
+        for field in fields {
+            let (old, new) = change(&host, field);
+            assert_eq!(change(&undo, field), (new, old), "{case} {field}");
+        }
+    }
+}
+
+#[test]
+fn an_undo_of_a_host_percent_reads_the_percent_of_the_remaining_work_and_a_redo_the_typed_one() {
+    let mut s = renamed();
+    s.set_percent_text(TaskId(1), "33").unwrap();
+    s.host_edit(r#"[{"key":"b","progress":50}]"#).unwrap();
+    assert_eq!(s.task_percent(1), "50%");
+    assert!(s.undo().unwrap());
+    assert_eq!(
+        s.task_percent(1),
+        "38%",
+        "5 hours left of 8, not 33% and not 50%"
+    );
+    assert!(s.redo().unwrap());
+    assert_eq!(s.task_percent(1), "50%");
+}
+
+#[test]
+fn a_progress_record_in_a_group_the_profile_turned_off_is_refused() {
+    let mut s = begun(false);
+    s.set_capabilities(r#"{"editable":{"progress":false}}"#)
+        .unwrap();
+    let before = (s.history_len(), s.revision());
+    let error = s.host_edit(r#"[{"key":"b","progress":50}]"#).unwrap_err();
+    let got = (error.kind, error.member.as_deref());
+    assert_eq!(
+        got,
+        ("notAllowed", Some("changing progress and the data date"))
+    );
+    assert_eq!((s.history_len(), s.revision()), before);
 }
 
 #[test]

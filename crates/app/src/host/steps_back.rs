@@ -6,8 +6,11 @@ use engine::TaskId;
 
 impl Values {
     /// The steps that put `old` back where `self` is, one for each of the name, duration, start floor and limits
-    /// that differ, in the order a call sets them: an undo runs them newest first.
+    /// that differ and one for the actual dates and remaining work, in the order a call sets them: an undo runs
+    /// them newest first. A percent is worked out after the call's first writes, so until it is, `self` holds no
+    /// progress and the step is there: `old.progress` is what it puts back.
     pub(super) fn steps_back(&self, old: &Values, task: TaskId) -> Vec<Step> {
+        let progress = old.progress.filter(|was| self.progress != Some(*was));
         [
             (self.name != old.name).then(|| Edit::Rename {
                 task,
@@ -24,6 +27,12 @@ impl Values {
             (self.limit != old.limit).then(|| Edit::SetLimit {
                 task,
                 limit: old.limit,
+            }),
+            progress.map(|was| Edit::SetProgress {
+                task,
+                actual_start: was.start,
+                actual_finish: was.finish,
+                remaining: was.remaining,
             }),
         ]
         .into_iter()
