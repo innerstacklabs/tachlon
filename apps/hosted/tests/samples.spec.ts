@@ -270,3 +270,13 @@ test("office-fitout opens with its 50 activities, a critical path and its starte
   await expect(page.locator("#import-notes"), "the toolbar has no notice").toBeHidden();
   expect(errorsOf(logs), "the page logs no error").toEqual([]);
 });
+
+test("at 390 px the Open menu ends inside the window (tl#2076)", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto("/");
+  await ready(page);
+  await page.click("#open-button");
+  const box = (await page.locator("#sample-list").boundingBox())!;
+  expect(box.x, "the menu starts inside the window").toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width, "the menu ends inside the window").toBeLessThanOrEqual(390);
+});
