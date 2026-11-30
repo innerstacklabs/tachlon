@@ -83,6 +83,7 @@ fn the_summary_and_variance_read_the_baseline_set_last() {
         "the summary moved to the new baseline"
     );
     assert_ne!(variance(&s, t1), cell, "so did the task's variance");
+    assert_eq!(names(&held(&s)), [Some("late")]);
 }
 
 #[test]
