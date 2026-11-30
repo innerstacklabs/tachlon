@@ -1,12 +1,15 @@
 //! The document's `baseline` value.
 
 use super::push_opt;
-use crate::Session;
+use crate::baseline::Baseline;
+use crate::json::quote;
 use engine::TaskId;
 use std::fmt::Write;
 
-pub(super) fn push_baseline(out: &mut String, session: &Session, order: &[TaskId]) {
-    match session.baseline() {
+/// `name` follows `tasks` when the baseline has one, then `others` when it holds any, so a lone
+/// unnamed baseline keeps the bytes it always had.
+pub(super) fn push_baseline(out: &mut String, baseline: Option<&Baseline>, order: &[TaskId]) {
+    match baseline {
         None => out.push_str("null"),
         Some(baseline) => {
             out.push_str("{\"data_date\":");
@@ -33,7 +36,19 @@ pub(super) fn push_baseline(out: &mut String, session: &Session, order: &[TaskId
                     None => out.push_str("null"),
                 }
             }
-            out.push_str("]}");
+            out.push(']');
+            if let Some(name) = baseline.name() {
+                let _ = write!(out, ",\"name\":{}", quote(name));
+            }
+            for (i, other) in baseline.others().iter().enumerate() {
+                out.push_str(if i == 0 { ",\"others\":[" } else { "," });
+                push_baseline(out, Some(&**other), order);
+            }
+            out.push_str(if baseline.others().is_empty() {
+                "}"
+            } else {
+                "]}"
+            });
         }
     }
 }

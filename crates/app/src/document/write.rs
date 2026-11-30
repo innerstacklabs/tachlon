@@ -169,7 +169,7 @@ pub fn write(session: &Session, extras: &Extras<'_>) -> String {
     }
 
     out.push_str("],\"baseline\":");
-    push_baseline(&mut out, session, &order);
+    push_baseline(&mut out, session.baseline().map(|b| &**b), &order);
 
     out.push_str(",\"view\":{\"collapsed\":[");
     let mut first = true;
