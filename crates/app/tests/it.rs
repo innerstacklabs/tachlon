@@ -22,6 +22,7 @@ mod baseline;
 mod baseline_add;
 mod baseline_bars;
 mod baseline_frames;
+mod baseline_named;
 mod baseline_open;
 mod baseline_records;
 mod baseline_summary_rows;

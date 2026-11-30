@@ -11,11 +11,8 @@ impl Session {
     /// inverse puts back the one that was in force: the same `Arc`, or a clear when there was none.
     pub(crate) fn run_set_baseline(&mut self, with: Option<Arc<Baseline>>) -> (Edit, f64) {
         let new = with.unwrap_or_else(|| {
-            Arc::new(Baseline::snapshot(
-                &self.schedule,
-                &self.solution,
-                self.data_date,
-            ))
+            let snapshot = Baseline::snapshot(&self.schedule, &self.solution, self.data_date);
+            Arc::new(snapshot.joined(self.baseline.as_ref()))
         });
         let inverse = match self.baseline.replace(new) {
             Some(before) => Edit::SetBaseline {
