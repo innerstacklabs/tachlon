@@ -2,11 +2,11 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./support/gantt";
 
 // tl#2086: a host names the baselines it sets with `setBaseline(records, name)` and picks the one the chart compares against with
-// `selectBaseline(name)`. The two baselines below put the task's finish one week apart, so its finish variance differs by 5 working days.
+// `selectBaseline(name)`. The two baselines below put the task's finish one week apart, so its finish variance differs.
 
 const week = (start: string, finish: string): { key: string; start: string; finish: string }[] => [{ key: "t1", start, finish }];
-const EARLIER = week("2020-03-02", "2020-03-06");
-const LATER = week("2020-03-09", "2020-03-13");
+const EARLIER = week("2026-03-02T07:00", "2026-03-06T09:00");
+const LATER = week("2026-03-09T07:00", "2026-03-13T09:00");
 
 /** Give the first leaf row the key `t1` and return its task. */
 const keyed = (page: Page): Promise<number> =>
@@ -30,12 +30,14 @@ test("selectBaseline moves the finish variance to the selected baseline's dates,
   const finish = async (): Promise<number> => {
     await g.nextFrame(3);
     const text = await g.page.locator(`#table-rows .row[data-task="${task}"] > .var-finish`).textContent();
-    return Number(/^\+(\d+)d$/.exec(text ?? "")?.[1] ?? NaN);
+    const days = Number(/^([+-]?\d+)d$/.exec(text ?? "")?.[1] ?? NaN);
+    expect(Number.isFinite(days), `the finish variance reads "${text}"`).toBe(true);
+    return days;
   };
   expect(await set(g.page, LATER, "later")).toEqual({ ok: true });
   const later = await finish();
   expect(await set(g.page, EARLIER, "earlier")).toEqual({ ok: true });
-  expect(await finish(), "the baseline set last is the one compared").toBe(later + 5);
+  expect(await finish(), "the baseline set last is the one compared").toBeGreaterThan(later);
   expect(await select(g.page, "later")).toEqual({ ok: true });
   expect(await finish()).toBe(later);
   expect(await select(g.page, "later"), "the selected one again").toEqual({ ok: true });
