@@ -284,16 +284,20 @@ fn a_percent_beside_the_actual_start_the_task_holds_is_a_change() {
 }
 
 /// A task `b` in each state, and a record that sets its progress, an actual date or remaining work.
-const SETS: [(&str, &str); 11] = [
+const SETS: [(&str, &str); 15] = [
     ("unstarted", r#""progress":50"#),
     ("unstarted", r#""progress":100"#),
     ("unstarted", r#""actualStart":"2026-01-06""#),
     ("started", r#""progress":0"#),
     ("started", r#""progress":50"#),
     ("started", r#""progress":100"#),
+    ("started", r#""actualStart":"2026-01-06""#),
     ("started", r#""actualFinish":"2026-01-06""#),
     ("started", r#""remaining":60"#),
+    ("finished", r#""progress":0"#),
     ("finished", r#""progress":50"#),
+    ("finished", r#""progress":100"#),
+    ("finished", r#""actualStart":"2026-01-05""#),
     ("finished", r#""actualFinish":"2026-01-07""#),
     ("finished", r#""remaining":60"#),
 ];
@@ -502,4 +506,22 @@ fn a_rollback_over_a_host_entry_is_refused_and_one_short_of_it_is_taken() {
     assert_eq!(s.rollback_to(2).unwrap_err().kind(), "rollbackGone");
     assert_eq!((values(&s), s.history_len()), before, "nothing moved");
     assert!(s.rollback_to(3).is_ok());
+}
+
+#[test]
+fn a_percent_beside_the_held_actual_start_in_a_group_the_profile_turned_off_is_refused() {
+    let mut s = renamed();
+    s.update_tasks(r#"[{"key":"b","actualStart":"2026-01-05"}]"#)
+        .unwrap();
+    s.set_capabilities(r#"{"editable":{"progress":false}}"#)
+        .unwrap();
+    let before = (s.history_len(), s.revision());
+    let both = r#"[{"key":"b","actualStart":"2026-01-05","progress":50}]"#;
+    let error = s.host_edit(both).unwrap_err();
+    let got = (error.kind, error.member.as_deref());
+    assert_eq!(
+        got,
+        ("notAllowed", Some("changing progress and the data date"))
+    );
+    assert_eq!((s.history_len(), s.revision()), before);
 }

@@ -193,9 +193,7 @@ impl Session {
     /// `member`): the same function answers, so no copy of it can fall behind.
     fn undo_refusal(&self, planned: &[Written]) -> Result<(), UpdateError> {
         for (at, (task, (new, old))) in planned.iter().enumerate() {
-            let back: Vec<_> = (new.steps_back(old, *task).into_iter())
-                .map(|step| step.edit)
-                .collect();
+            let back = new.gate_back(old, *task);
             if let Some(member) = new.look_changed(old) {
                 return Err(UpdateError::new("notUpdatable", Some(at), Some(member)));
             }

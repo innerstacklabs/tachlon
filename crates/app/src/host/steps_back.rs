@@ -1,6 +1,6 @@
 //! The steps that put a host edit's old values back.
 
-use super::update::Values;
+use super::update::{Progress, Values};
 use crate::{edit::Edit, history::Step};
 use engine::TaskId;
 
@@ -10,7 +10,22 @@ impl Values {
     /// them newest first. A percent is worked out after the call's first writes, so until it is, `self` holds no
     /// progress and the step is there: `old.progress` is what it puts back.
     pub(super) fn steps_back(&self, old: &Values, task: TaskId) -> Vec<Step> {
-        let progress = old.progress.filter(|was| self.progress != Some(*was));
+        (self.edits_back(old, task, false).into_iter())
+            .map(Step::plain)
+            .collect()
+    }
+
+    /// The edits Undo's profile gate is asked about: [`Values::steps_back`], and for a record with a percent the
+    /// put-back of `old.progress` too, since the dates given beside a percent can equal the held ones while the
+    /// worked-out remaining work does not.
+    pub(super) fn gate_back(&self, old: &Values, task: TaskId) -> Vec<Edit> {
+        self.edits_back(old, task, true)
+    }
+
+    fn edits_back(&self, old: &Values, task: TaskId, gate: bool) -> Vec<Edit> {
+        let changed =
+            |was: &Progress| (gate && self.percent.is_some()) || self.progress != Some(*was);
+        let progress = old.progress.filter(changed);
         [
             (self.name != old.name).then(|| Edit::Rename {
                 task,
@@ -37,7 +52,6 @@ impl Values {
         ]
         .into_iter()
         .flatten()
-        .map(Step::plain)
         .collect()
     }
 
