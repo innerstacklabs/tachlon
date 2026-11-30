@@ -24,6 +24,8 @@ export type EditRefusal =
   | "severalRows"
   /** `clearBaseline` or `addNewToBaseline` with no baseline set. */
   | "noBaseline"
+  /** `selectBaseline` with a name no baseline is held under. */
+  | "unknownBaseline"
   /** `setDataDate` with text that is not a real day written `YYYY-MM-DD`. */
   | "badDate"
   /** `acceptProposal` with no proposal held, `acceptProposed` for a change not held. */
@@ -85,6 +87,7 @@ const PUBLIC_REASON: Readonly<Record<string, EditRefusal>> = {
   hasChildren: "hasChildren",
   severalRows: "severalRows",
   noBaseline: "noBaseline",
+  unknownBaseline: "unknownBaseline",
   badDataDate: "badDate",
   noProposal: "noProposal",
   emptyKey: "emptyKey",

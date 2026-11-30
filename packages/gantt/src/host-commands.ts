@@ -25,7 +25,8 @@ export interface HostCommands {
   deleteRow(): RowResult | undefined;
   deleteLink(): LinkResult | undefined;
   setDataDate(day: string | null): EditResult | undefined;
-  setBaseline(records?: readonly { key: string; start: string; finish: string }[]): EditResult | undefined;
+  setBaseline(records?: readonly { key: string; start: string; finish: string }[], name?: string): EditResult | undefined;
+  selectBaseline(name: string): EditResult | undefined;
   setOverlay(records: readonly { key: string; start: string; finish: string }[] | null): EditResult | undefined;
   clearBaseline(): EditResult | undefined;
   addNewToBaseline(): EditResult | undefined;
@@ -138,11 +139,14 @@ export function createHostCommands(app: PublicApp, busy: () => boolean, reason: 
       if (day !== null && day.trim() === app.data_date_text().slice(0, 10)) return Object.freeze({ ok: true });
       return edit(() => app.try_set_data_date(day ?? ""));
     },
-    setBaseline(records) {
+    // Only `undefined` is no name: any other value that is not a text goes to the app as the empty text, which it refuses as `badValue`.
+    setBaseline(records, name) {
       const json = recordsJson(records);
-      if (records === undefined) return edit(() => app.try_set_baseline());
-      return json === undefined ? Object.freeze({ ok: false, reason: "badRecords", message: "setBaseline takes an array of records." }) : edit(() => app.try_set_baseline_records(json));
+      if (records === undefined && name === undefined) return edit(() => app.try_set_baseline());
+      if (json === undefined) return Object.freeze({ ok: false, reason: "badRecords", message: "setBaseline takes an array of records." });
+      return edit(() => app.try_set_baseline_records(json, name === undefined ? undefined : typeof name === "string" ? name : ""));
     },
+    selectBaseline: (name) => edit(() => app.try_select_baseline(typeof name === "string" ? name : "")),
     // Not an edit, so not refused while busy: the overlay does not move while a bar is dragged.
     setOverlay(records) {
       const json = recordsJson(records);
