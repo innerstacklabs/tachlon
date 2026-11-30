@@ -106,7 +106,7 @@ impl History {
         let mut dropped = |entry: &Entry| {
             let steps = match entry {
                 Entry::Step(step) => std::slice::from_ref(step),
-                Entry::Group(steps) => steps,
+                Entry::Group(steps) | Entry::Raw(steps) => steps,
                 Entry::DataDates(_) | Entry::Host(_) => &[],
             };
             let drop = steps.iter().any(&names);

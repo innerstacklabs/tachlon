@@ -343,13 +343,21 @@ test("pushHostEntry then an Undo keystroke fires an edit whose commit carries th
   expect(await page.evaluate(() => [window.upChart.commands.undo(), window.upChart.commands.redo()]), "the undo entry and the redo entry went").toEqual([false, false]);
 });
 
-test("hostEdit refuses a record that sets progress or changes a task with actual dates, names the task and says to call update, which sets it", async ({ page }) => {
+test("hostEdit refuses a record that sets progress, names the task and says to call update, which sets it; a task with actual dates takes a start, and Undo and Redo bring it back", async ({ page }) => {
   await mountHost(page, { tasks: tasks(3), durationUnit: "minutes", capabilities: { durationStep: "days" } });
   const progress = { key: "k0", progress: 50 }, start = { key: "k0", snet: "2026-03-09" };
-  expect((await page.evaluate((r) => window.upChart.hostEdit([r]), progress) as { reason: string }).reason).toBe("hasActuals");
+  const snet = () => page.evaluate(() => (window.upChart.toDocument() as { tasks: { snet: number | null }[] }).tasks[0]!.snet);
+  const refusal = await page.evaluate((r) => window.upChart.hostEdit([r]), progress) as { reason: string; message: string };
+  expect([refusal.reason, refusal.message]).toEqual(["hasActuals", "Nothing changed: task k0 sets progress, an actual date or remaining work, so hostEdit cannot take it; call update, which sets it without an undo step."]);
   expect(await page.evaluate((r) => window.upChart.update([r]), progress)).toEqual({ ok: true, updated: 1 });
-  expect((await page.evaluate((r) => window.upChart.hostEdit([r]), start) as { message: string }).message).toBe("Nothing changed: task k0 has actual dates, or the record sets them, so hostEdit cannot take it; call update, which sets it without an undo step.");
-  expect(await page.evaluate((r) => window.upChart.update([r]), start)).toEqual({ ok: true, updated: 1 });
+  const before = await snet();
+  expect(await page.evaluate((r) => window.upChart.hostEdit([r]), start), "the task has started, and takes the start").toEqual({ ok: true, updated: 1 });
+  const after = await snet();
+  expect(after, "the start changed").not.toBe(before);
+  expect(await page.evaluate(() => window.upChart.commands.undo())).toBe(true);
+  expect(await snet(), "one Undo takes the start back").toBe(before);
+  expect(await page.evaluate(() => window.upChart.commands.redo())).toBe(true);
+  expect(await snet(), "Redo brings it again").toBe(after);
   expect((await page.evaluate(() => { window.upChart.update([{ key: "k2", duration: 90 }]); return window.upChart.hostEdit([{ key: "k2", duration: 960 }]); }) as { message: string }).message).toBe("Nothing changed: task k2 cannot be put back by an Undo under the host's capability profile (durations in whole days), so hostEdit cannot take it; call update, which sets it without an undo step.");
 });
 

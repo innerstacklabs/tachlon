@@ -217,20 +217,18 @@ impl Session {
         Ok((updated, planned))
     }
 
-    /// The first record of `planned` whose Undo would be refused: one that sets progress (it writes actual dates)
-    /// or changes a task that has them (`hasActuals`), or whose put-back the profile check of Undo's gate refuses
+    /// The first record of `planned` whose Undo would be refused: one that sets progress, an actual date or remaining
+    /// work (`hasActuals`: no undo step holds them yet), or whose put-back the profile check of Undo's gate refuses
     /// (`notAllowed`, what it names in `member`): the same function answers, so no copy of it can fall behind.
     fn undo_refusal(&self, planned: &[Written]) -> Result<(), UpdateError> {
         for (at, (task, (new, old))) in planned.iter().enumerate() {
-            let t = &self.schedule.tasks()[task.0 as usize];
-            let held = t.actual_start.or(t.actual_finish).is_some();
             let back: Vec<_> = (new.steps_back(old, *task).into_iter())
                 .map(|step| step.edit)
                 .collect();
             if let Some(member) = new.look_changed(old) {
                 return Err(UpdateError::new("notUpdatable", Some(at), Some(member)));
             }
-            if new.percent.is_some() || new.progress.is_some() || held && !back.is_empty() {
+            if new.percent.is_some() || new.progress.is_some() {
                 return Err(UpdateError::new("hasActuals", Some(at), None));
             }
             if let Err(error) = self.refuse_unallowed(&Plan::Group(&back, Source::Host)) {

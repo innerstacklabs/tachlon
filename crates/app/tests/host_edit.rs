@@ -213,7 +213,8 @@ fn the_undo_and_redo_of_a_task_with_actual_dates_report_the_host_commits_values_
     for finished in [false, true] {
         for (member, field) in MEMBERS {
             let mut s = begun(finished);
-            s.host_edit(&format!(r#"[{{"key":"b",{member}}}]"#)).unwrap();
+            s.host_edit(&format!(r#"[{{"key":"b",{member}}}]"#))
+                .unwrap();
             let host = commit(&mut s);
             assert!(s.undo().unwrap());
             let undo = commit(&mut s);
@@ -222,8 +223,16 @@ fn the_undo_and_redo_of_a_task_with_actual_dates_report_the_host_commits_values_
             let (old, new) = change(&host, field);
             let case = format!("{member} {finished}");
             assert_eq!(host["source"], "host", "{case}");
-            assert_eq!((&undo["source"], change(&undo, field)), (&"undo".into(), (new.clone(), old.clone())), "{case}");
-            assert_eq!((&redo["source"], change(&redo, field)), (&"redo".into(), (old, new)), "{case}");
+            assert_eq!(
+                (&undo["source"], change(&undo, field)),
+                (&"undo".into(), (new.clone(), old.clone())),
+                "{case}"
+            );
+            assert_eq!(
+                (&redo["source"], change(&redo, field)),
+                (&"redo".into(), (old, new)),
+                "{case}"
+            );
         }
     }
 }
@@ -238,7 +247,8 @@ fn a_rollback_past_a_host_edit_of_a_task_with_actual_dates_restores_the_state_be
     for finished in [false, true] {
         let mut s = begun(finished);
         let before = write(&s, &extras);
-        s.host_edit(r#"[{"key":"b","start":"2026-01-12"}]"#).unwrap();
+        s.host_edit(r#"[{"key":"b","start":"2026-01-12"}]"#)
+            .unwrap();
         let seq = commit(&mut s)["seq"].as_u64().unwrap();
         s.rollback_to(seq).unwrap();
         assert!(write(&s, &extras) == before && solved(&s), "{finished}");

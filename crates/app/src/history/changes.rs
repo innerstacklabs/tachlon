@@ -46,7 +46,7 @@ pub(crate) fn link_create(
 fn edits_of(entry: &Entry) -> Vec<Edit> {
     let steps = match entry {
         Entry::Step(step) => std::slice::from_ref(step),
-        Entry::Group(steps) => steps.as_slice(),
+        Entry::Group(steps) | Entry::Raw(steps) => steps.as_slice(),
         Entry::DataDates(_) | Entry::Host(_) => &[],
     };
     steps.iter().map(|step| step.edit.clone()).collect()
@@ -72,7 +72,7 @@ impl Session {
     pub(super) fn changes_of(&self, inverse: &Entry) -> Vec<String> {
         let steps: Vec<&Step> = match inverse {
             Entry::Step(step) => vec![step],
-            Entry::Group(steps) => steps.iter().rev().collect(),
+            Entry::Group(steps) | Entry::Raw(steps) => steps.iter().rev().collect(),
             Entry::DataDates(_) | Entry::Host(_) => Vec::new(),
         };
         let (mut seen, mut changes) = (Vec::new(), Vec::new());
