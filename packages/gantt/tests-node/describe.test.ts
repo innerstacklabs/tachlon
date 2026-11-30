@@ -124,9 +124,10 @@ test("a pack without guide/PROMPT.md is refused with the reinstall sentence, and
   }
 });
 
-test("the hostEdit entry names its two added reasons and sends both to update; methods and commands point to refusals", () => {
+test("the hostEdit entry names its added reason and sends it to update; methods and commands point to refusals", () => {
   const hostEdit = bundle.model.methods.find((m) => m.name === "hostEdit")?.description ?? "";
-  for (const word of ["hasActuals", "notAllowed", "For both, call `update`"]) assert.ok(hostEdit.includes(word), `hostEdit says ${word}`);
+  for (const word of ["notAllowed", "For it, call `update`", "is taken"]) assert.ok(hostEdit.includes(word), `hostEdit says ${word}`);
+  assert.ok(!hostEdit.includes("hasActuals"), "hostEdit no longer answers hasActuals");
   for (const topic of ["methods", "commands"]) assert.match(describe(topic).out, / describe refusals`\.\n$/);
 });
 

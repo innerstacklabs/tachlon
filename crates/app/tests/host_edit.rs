@@ -266,6 +266,23 @@ fn an_unchanged_call_changes_nothing() {
     assert!(s.take_commits().starts_with(r#"{"commits":[],"#));
 }
 
+#[test]
+fn a_percent_beside_the_actual_start_the_task_holds_is_a_change() {
+    let extras = Extras {
+        name: "u",
+        notes: &[],
+        source: None,
+    };
+    let record = r#"[{"key":"b","actualStart":"2026-01-05"}]"#;
+    let mut s = renamed();
+    s.update_tasks(record).unwrap();
+    let before = write(&s, &extras);
+    let both = r#"[{"key":"b","actualStart":"2026-01-05","progress":50}]"#;
+    assert_eq!(s.host_edit(both).unwrap().solves, 1);
+    assert!(write(&s, &extras) != before && s.undo().unwrap());
+    assert!(write(&s, &extras) == before && solved(&s));
+}
+
 /// A task `b` in each state, and a record that sets its progress, an actual date or remaining work.
 const SETS: [(&str, &str); 11] = [
     ("unstarted", r#""progress":50"#),
@@ -302,7 +319,9 @@ fn a_host_edit_that_sets_progress_or_actual_dates_is_one_step_that_undoes_and_re
             .unwrap_or_else(|e| panic!("{case}: {e:?}"));
         let after = write(&s, &extras);
         assert!(after != before && solved(&s), "{case}");
+        let revision = s.revision();
         assert!(s.undo().unwrap(), "{case}");
+        assert_eq!(s.revision(), revision + 1, "{case}: one step, one revision");
         assert!(write(&s, &extras) == before && solved(&s), "{case}");
         assert!(s.redo().unwrap(), "{case}");
         assert!(write(&s, &extras) == after && solved(&s), "{case}");
