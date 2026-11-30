@@ -9,7 +9,7 @@ use crate::{
     Session,
     document::json_read::{Value, parse_host},
     edit::{Edit, EditError},
-    history::{Source, Step},
+    history::Source,
 };
 use engine::{Instant, Limit, Minutes, Pin, TaskId};
 use std::collections::HashSet;
@@ -51,10 +51,10 @@ impl UpdateError {
 /// `remaining` leaves `progress` and `percent` empty, and the task's actual dates and remaining work are not written.
 #[derive(Clone)]
 pub(super) struct Values {
-    duration: Minutes,
-    snet: Option<Instant>,
-    limit: Limit,
-    name: String,
+    pub(super) duration: Minutes,
+    pub(super) snet: Option<Instant>,
+    pub(super) limit: Limit,
+    pub(super) name: String,
     color: Option<[u8; 4]>,
     label: Option<String>,
     progress: Option<Progress>,
@@ -75,35 +75,6 @@ struct Progress {
 fn pin_of(pin: Option<Pin>, member: &str) -> Option<Instant> {
     let fin = |p: &Pin| matches!(p, Pin::Finish(_)) == (member == "mfo");
     pin.filter(fin).map(|(Pin::Start(at) | Pin::Finish(at))| at)
-}
-
-impl Values {
-    /// The steps that put `old` back where `self` is, one for each of the name, duration, start floor and limits
-    /// that differ, in the order a call sets them: an undo runs them newest first.
-    pub(super) fn steps_back(&self, old: &Values, task: TaskId) -> Vec<Step> {
-        [
-            (self.name != old.name).then(|| Edit::Rename {
-                task,
-                name: old.name.clone(),
-            }),
-            (self.duration != old.duration).then(|| Edit::SetDuration {
-                task,
-                minutes: old.duration,
-            }),
-            (self.snet != old.snet).then(|| Edit::Move {
-                task,
-                snet: old.snet,
-            }),
-            (self.limit != old.limit).then(|| Edit::SetLimit {
-                task,
-                limit: old.limit,
-            }),
-        ]
-        .into_iter()
-        .flatten()
-        .map(Step::plain)
-        .collect()
-    }
 }
 
 impl Session {
