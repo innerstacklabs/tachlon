@@ -268,9 +268,9 @@ async function reach(form: "function" | "handlers", mode: "chart" | "server", ch
 for (const form of ["function", "handlers"] as const) {
   for (const mode of ["chart", "server"] as const) {
     test(`a create and a delete on the first calendar with no key leave calendar out of the host's row, with a key or without (${form}, keys: ${mode})`, async () => {
-      const { got, errors } = await reach(form, mode, [create(5, { calendar: SLOT(0) }), create(6, { calendar: SLOT(0) }, "t9"), gone(7, { calendar: SLOT(0) })]);
+      const { got, errors } = await reach(form, mode, [create(5, { calendar: SLOT(0), meta: SLOT(0) }), create(6, { calendar: SLOT(0) }, "t9"), gone(7, { calendar: SLOT(0) })]);
       expect(errors).toEqual([]);
-      expect(got).toMatchObject([{ set: { name: "Task 5" } }, { set: { name: "Task 6" } }, { was: { name: "x" } }]);
+      expect(got).toMatchObject([{ set: { name: "Task 5", meta: SLOT(0) } },{ set: { name: "Task 6" } }, { was: { name: "x" } }]);
       expect(got.flatMap((g) => Object.keys({ ...g.set, ...g.was }))).not.toContain("calendar");
     });
 
@@ -284,9 +284,9 @@ for (const form of ["function", "handlers"] as const) {
     });
 
     test(`a calendar or lag calendar with a text key, and a custom field that holds { calendar: 3 }, reach the host as they are (${form}, keys: ${mode})`, async () => {
-      const { got, errors } = await reach(form, mode, [create(5, { calendar: "work", meta: SLOT(3) }, "t9"), gone(6, { meta: SLOT(3) }), lag("create", { calendar: "work" }), lag("delete", "24h")]);
+      const { got, errors } = await reach(form, mode, [create(5, { calendar: "work", meta: SLOT(0) }, "t9"), gone(6, { meta: SLOT(3) }), lag("create", { calendar: "work" }), lag("delete", "24h")]);
       expect(errors).toEqual([]);
-      expect(got).toMatchObject([{ set: { calendar: "work", meta: SLOT(3) } }, { was: { meta: SLOT(3) } }, { set: { lagCalendar: { calendar: "work" } } }, { was: { lagCalendar: "24h" } }]);
+      expect(got).toMatchObject([{ set: { calendar: "work", meta: SLOT(0) } }, { was: { meta: SLOT(3) } }, { set: { lagCalendar: { calendar: "work" } } }, { was: { lagCalendar: "24h" } }]);
     });
   }
 

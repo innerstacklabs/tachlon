@@ -60,7 +60,7 @@ A host page talks to the component through plain records: tasks, links, calendar
 | `parent` | in, out | the `id` of the summary task above (the WBS parent), or absent; out in a change: its key, else `{ "task": n }` (the session slot), or `null` for a root | `parent`, `outline_level` |
 | `after` | out, in a change only | the key of the sibling above, else `{ "task": n }` (the session slot), or `null` for the first (decision 0019) | Position in `tasks` |
 | `wbsCode` | in, out | text or `null` | `wbs_code` |
-| `calendar` | in, out | the `key` of a calendar; absent is the first; out in a change, a calendar with no key is `{ "calendar": n }` (the session slot) | `calendar` (position) |
+| `calendar` | in, out | the `key` of a calendar; absent is the first; out in a change, a calendar with no key is `{ "calendar": n }` (the session slot); `save` gets none (a create or delete on the first leaves it out, any other is put back; decision 0022, rule 2.5) | `calendar` (position) |
 | `start` | in, out | date, start kind. Out: the early start. In: the wanted start, held as `snet` unless the task has an `snet` member (A devteam-1-1495 item 3) | In: `snet`. Out: not stored (solved) |
 | `finish` | out | date, finish kind: the early finish | Not stored |
 | `end` | in | date. With `start` it gives the duration when `duration` is absent. A date-only `end` is 00:00 of that day, so the day itself is not worked (`fromTasks` in `plain.ts`). Never written | `duration` |
@@ -95,7 +95,7 @@ A host page talks to the component through plain records: tasks, links, calendar
 | `from`, `to` | in, out | the `id` of the predecessor and of the successor; out in a change: the task's `key`, else `{ "task": n }` (the session slot) | `pred`, `succ` (positions) |
 | `type` | in, out | `"FS"` (default), `"SS"`, `"FF"`, `"SF"` | `kind` |
 | `lag` | in, out | duration, may be negative | `lag` (minutes) |
-| `lagCalendar` | in, out | as the schedule's, or absent; out in a change, a calendar with no key is `{ "calendar": n }` (the session slot) | `lag_calendar` |
+| `lagCalendar` | in, out | as the schedule's, or absent; out in a change, a calendar with no key is `{ "calendar": n }` (the session slot); `save` gets none (a create or delete of a link that holds one is put back; decision 0022, rule 2.5) | `lag_calendar` |
 | `fields` | out, in a create change only | the link as the change writes it: `from`, `to`, `type`, `lag`, and `lagCalendar` when the link has its own (decision 0019) | None |
 
 A link's `id` is still tolerated on input and dropped (`KNOWN_LINK` in `plain.ts`).
