@@ -9,7 +9,7 @@ use crate::{
     Session,
     document::json_read::{Value, parse_host},
     edit::{Edit, EditError},
-    history::{Source, Step},
+    history::Source,
 };
 use engine::{Instant, Limit, Minutes, Pin, TaskId};
 use std::collections::HashSet;
@@ -51,14 +51,14 @@ impl UpdateError {
 /// `remaining` leaves `progress` and `percent` empty, and the task's actual dates and remaining work are not written.
 #[derive(Clone)]
 pub(super) struct Values {
-    duration: Minutes,
-    snet: Option<Instant>,
-    limit: Limit,
-    name: String,
+    pub(super) duration: Minutes,
+    pub(super) snet: Option<Instant>,
+    pub(super) limit: Limit,
+    pub(super) name: String,
     color: Option<[u8; 4]>,
     label: Option<String>,
-    progress: Option<Progress>,
-    percent: Option<u8>,
+    pub(super) progress: Option<Progress>,
+    pub(super) percent: Option<u8>,
 }
 
 /// A task and what a record sets on it, beside what it held.
@@ -66,44 +66,15 @@ pub(super) type Written = (TaskId, (Values, Values));
 
 /// A task's actual start, actual finish and remaining work: the three a percent sets.
 #[derive(Clone, Copy, PartialEq, Eq)]
-struct Progress {
-    start: Option<Instant>,
-    finish: Option<Instant>,
-    remaining: Option<Minutes>,
+pub(super) struct Progress {
+    pub(super) start: Option<Instant>,
+    pub(super) finish: Option<Instant>,
+    pub(super) remaining: Option<Minutes>,
 }
 
 fn pin_of(pin: Option<Pin>, member: &str) -> Option<Instant> {
     let fin = |p: &Pin| matches!(p, Pin::Finish(_)) == (member == "mfo");
     pin.filter(fin).map(|(Pin::Start(at) | Pin::Finish(at))| at)
-}
-
-impl Values {
-    /// The steps that put `old` back where `self` is, one for each of the name, duration, start floor and limits
-    /// that differ, in the order a call sets them: an undo runs them newest first.
-    pub(super) fn steps_back(&self, old: &Values, task: TaskId) -> Vec<Step> {
-        [
-            (self.name != old.name).then(|| Edit::Rename {
-                task,
-                name: old.name.clone(),
-            }),
-            (self.duration != old.duration).then(|| Edit::SetDuration {
-                task,
-                minutes: old.duration,
-            }),
-            (self.snet != old.snet).then(|| Edit::Move {
-                task,
-                snet: old.snet,
-            }),
-            (self.limit != old.limit).then(|| Edit::SetLimit {
-                task,
-                limit: old.limit,
-            }),
-        ]
-        .into_iter()
-        .flatten()
-        .map(Step::plain)
-        .collect()
-    }
 }
 
 impl Session {
@@ -129,7 +100,7 @@ impl Session {
 
     /// [`Session::update_tasks`]'s work, answering the records written beside what each held, for
     /// [`Session::host_edit`]. With `undoable` a record whose Undo the engine would refuse is refused
-    /// (`hasActuals`, `notAllowed`), and a call that changes no value answers without a solve.
+    /// (`notUpdatable`, `notAllowed`), and a call that changes no value answers without a solve.
     pub(super) fn apply_records(
         &mut self,
         json: &str,
@@ -157,7 +128,7 @@ impl Session {
         }
         if undoable {
             self.undo_refusal(&planned)?;
-            if (planned.iter()).all(|(task, (new, old))| new.steps_back(old, *task).is_empty()) {
+            if (planned.iter()).all(|(task, (new, old))| new.is_unchanged(old, *task)) {
                 let differs = self.differences(records, &planned)?;
                 let tasks = planned.len();
                 return Ok((
@@ -217,19 +188,14 @@ impl Session {
         Ok((updated, planned))
     }
 
-    /// The first record of `planned` whose Undo would be refused: one that sets progress, an actual date or remaining
-    /// work (`hasActuals`: no undo step holds them yet), or whose put-back the profile check of Undo's gate refuses
-    /// (`notAllowed`, what it names in `member`): the same function answers, so no copy of it can fall behind.
+    /// The first record of `planned` whose Undo would be refused: one that changes a color or label (no undo step
+    /// holds them), or whose put-back the profile check of Undo's gate refuses (`notAllowed`, what it names in
+    /// `member`): the same function answers, so no copy of it can fall behind.
     fn undo_refusal(&self, planned: &[Written]) -> Result<(), UpdateError> {
         for (at, (task, (new, old))) in planned.iter().enumerate() {
-            let back: Vec<_> = (new.steps_back(old, *task).into_iter())
-                .map(|step| step.edit)
-                .collect();
+            let back = new.gate_back(old, *task);
             if let Some(member) = new.look_changed(old) {
                 return Err(UpdateError::new("notUpdatable", Some(at), Some(member)));
-            }
-            if new.percent.is_some() || new.progress.is_some() {
-                return Err(UpdateError::new("hasActuals", Some(at), None));
             }
             if let Err(error) = self.refuse_unallowed(&Plan::Group(&back, Source::Host)) {
                 let what = match &error {

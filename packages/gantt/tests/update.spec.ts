@@ -343,13 +343,19 @@ test("pushHostEntry then an Undo keystroke fires an edit whose commit carries th
   expect(await page.evaluate(() => [window.upChart.commands.undo(), window.upChart.commands.redo()]), "the undo entry and the redo entry went").toEqual([false, false]);
 });
 
-test("hostEdit refuses a record that sets progress, names the task and says to call update, which sets it; a task with actual dates takes a start, and Undo and Redo bring it back", async ({ page }) => {
+test("hostEdit takes a record that sets progress, and one Undo and Redo bring it back and again; a task with actual dates takes a start the same way", async ({ page }) => {
   await mountHost(page, { tasks: tasks(3), durationUnit: "minutes", capabilities: { durationStep: "days" } });
   const progress = { key: "k0", progress: 50 }, start = { key: "k0", snet: "2026-03-09" };
   const snet = () => page.evaluate(() => (window.upChart.toDocument() as { tasks: { snet: number | null }[] }).tasks[0]!.snet);
-  const refusal = await page.evaluate((r) => window.upChart.hostEdit([r]), progress) as { reason: string; message: string };
-  expect([refusal.reason, refusal.message]).toEqual(["hasActuals", "Nothing changed: task k0 sets progress, an actual date or remaining work, so hostEdit cannot take it; call update, which sets it without an undo step."]);
-  expect(await page.evaluate((r) => window.upChart.update([r]), progress)).toEqual({ ok: true, updated: 1 });
+  const doc = () => page.evaluate(() => JSON.stringify(window.upChart.toDocument()));
+  const unstarted = await doc();
+  expect(await page.evaluate((r) => window.upChart.hostEdit([r]), progress), "a progress is taken").toEqual({ ok: true, updated: 1 });
+  const started = await doc();
+  expect(started, "the progress changed the document").not.toBe(unstarted);
+  expect(await page.evaluate(() => window.upChart.commands.undo())).toBe(true);
+  expect(await doc(), "one Undo takes the progress back").toBe(unstarted);
+  expect(await page.evaluate(() => window.upChart.commands.redo())).toBe(true);
+  expect(await doc(), "Redo brings it again").toBe(started);
   const before = await snet();
   expect(await page.evaluate((r) => window.upChart.hostEdit([r]), start), "the task has started, and takes the start").toEqual({ ok: true, updated: 1 });
   const after = await snet();

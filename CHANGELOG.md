@@ -18,7 +18,7 @@ What changed in each npm release, newest first. Each entry says what you must ch
 - The `message` of a `hostEdit` refusal of a changed `color` or `label` (`notUpdatable`) names the task and says to call `update`, which sets it without an undo step.
 - `App.set_progress_field(i, "physical", text)` sets or clears a task's physical percent complete (a number from 0 to 100 with up to two decimals) as one undo step that moves no date, and the change a host's `updateTask` handler receives carries it as `physicalPercent`.
 - `App.move_task` moves a row and its subtree to the place you name (`parent`, `after` or `first`, as `App.add_task` reads them), keeping the selection and the scroll, and forgets the person's undo steps that named the moved rows. It is no edit: no undo step is made and `revision` stays.
-- `hostEdit` takes a change of the name, duration, start or limits of a task that has started or finished, as one undo step: one Undo takes it back and Redo brings it again. A record that sets `progress`, `actualStart`, `actualFinish` or `remaining` is still refused as `"hasActuals"`, and its `message` now says so.
+- `hostEdit` takes a change of the name, duration, start or limits of a task that has started or finished, and a record that sets `progress`, `actualStart`, `actualFinish` or `remaining`, as one undo step: one Undo takes it back and Redo brings it again. It no longer answers `"hasActuals"`; it still answers `"notAllowed"`, and a host that matched on `"hasActuals"` from `hostEdit` can drop that case.
 
 ## 0.5.0
 

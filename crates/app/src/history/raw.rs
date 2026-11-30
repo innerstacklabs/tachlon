@@ -69,6 +69,25 @@ impl Session {
                 self.schedule.set_limit(task, limit)?;
                 Edit::SetLimit { task, limit: old }
             }
+            Edit::SetProgress {
+                task,
+                actual_start,
+                actual_finish,
+                remaining,
+            } => {
+                let old = self.live(task)?;
+                let (was_start, was_finish, was_remaining) =
+                    (old.actual_start, old.actual_finish, old.remaining);
+                self.schedule.set_remaining(task, remaining)?;
+                self.schedule.set_actual_start(task, actual_start)?;
+                self.schedule.set_actual_finish(task, actual_finish)?;
+                Edit::SetProgress {
+                    task,
+                    actual_start: was_start,
+                    actual_finish: was_finish,
+                    remaining: was_remaining,
+                }
+            }
             other => return Ok(self.run_step(Step::plain(other), true)?.0),
         };
         Ok(Step::plain(inverse))

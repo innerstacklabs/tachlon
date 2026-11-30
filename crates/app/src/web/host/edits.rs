@@ -54,7 +54,7 @@ impl App {
         updated_answer(self.session.update_tasks(json))
     }
 
-    /// `host_edit`, answered as `update_tasks` answers, `hasActuals` being one more reason.
+    /// `host_edit`, answered as `update_tasks` answers, `notAllowed` being one more reason.
     pub fn host_edit(&mut self, json: &str) -> String {
         updated_answer(self.session.host_edit(json))
     }
