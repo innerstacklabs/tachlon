@@ -4,6 +4,7 @@ mod changes;
 mod commit;
 mod forget;
 pub(crate) use forget::Gone;
+mod raw;
 mod record;
 mod replay;
 mod rollback;
@@ -71,6 +72,9 @@ enum Entry {
     DataDates(DataDates),
     /// Several steps one action made, run in this order as one undo step.
     Group(Vec<Step>),
+    /// Values a host edit replaced, written back with the engine setters and no guard, so a task with actual
+    /// dates takes them; the same order as a group.
+    Raw(Vec<Step>),
     /// An action the host took outside the chart; its token is all the chart keeps.
     Host(String),
 }
@@ -223,6 +227,7 @@ impl Session {
                 .map(|(inverse, ms)| (Entry::Step(inverse), ms)),
             Entry::DataDates(to) => self.set_data_dates(to),
             Entry::Group(steps) => self.run_group(steps, replay),
+            Entry::Raw(steps) => self.run_raw(steps),
             Entry::Host(token) => Ok(self.run_host(token)),
         }
     }

@@ -1,6 +1,18 @@
 use super::*;
 
 #[test]
+fn a_remove_forgets_the_host_edit_step_of_the_row_and_undo_reaches_the_older_step() {
+    let mut s = keyed();
+    rename(&mut s, A, "Older");
+    s.host_edit(r#"[{"key":"t3","duration":120}]"#).unwrap();
+    assert_eq!(s.history_len(), (2, 0));
+    s.remove_task_by_key("t3").unwrap();
+    assert_eq!(s.history_len(), (1, 0));
+    assert_eq!(s.undo(), Ok(true));
+    assert_eq!((name(&s, A), s.history_len()), ("A", (0, 1)));
+}
+
+#[test]
 fn an_add_under_a_row_a_person_inserted_forgets_that_insert() {
     let mut s = keyed();
     rename(&mut s, E, "e1");

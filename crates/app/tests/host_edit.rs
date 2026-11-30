@@ -141,6 +141,120 @@ fn each_member_class_applies_undoes_and_redoes() {
     }
 }
 
+/// Three keyed tasks with `b` started, or started and finished; the person's rename is the one step.
+fn begun(finished: bool) -> Session {
+    let mut s = renamed();
+    let edit = Edit::SetProgress {
+        task: TaskId(1),
+        actual_start: Some(0),
+        actual_finish: finished.then_some(540),
+        remaining: None,
+    };
+    s.edit(edit).unwrap();
+    s.take_commits();
+    s
+}
+
+/// Whether the held solution is what a full compute of the schedule gives.
+fn solved(s: &Session) -> bool {
+    *s.solution() == s.schedule().clone().compute().unwrap()
+}
+
+/// The first commit the outbox holds, drained.
+fn commit(s: &mut Session) -> Value {
+    let out: Value = serde_json::from_str(&s.take_commits()).unwrap();
+    out["commits"][0].clone()
+}
+
+/// What a commit says `field` changed from and to.
+fn change(commit: &Value, field: &str) -> (Value, Value) {
+    let changes = commit["changes"].as_array().unwrap();
+    let one = changes.iter().find(|c| c["field"] == field).unwrap();
+    (one["old"].clone(), one["new"].clone())
+}
+
+/// A member of a record, and the field a commit names it by.
+const MEMBERS: [(&str, &str); 7] = [
+    (r#""name":"New""#, "name"),
+    (r#""duration":120"#, "duration"),
+    (r#""start":"2026-01-12""#, "snet"),
+    (r#""snet":"2026-01-12""#, "snet"),
+    (r#""snlt":"2026-01-15""#, "snlt"),
+    (r#""fnet":"2026-01-16""#, "fnet"),
+    (r#""fnlt":"2026-01-20""#, "fnlt"),
+];
+
+#[test]
+fn a_host_edit_of_a_task_with_actual_dates_is_one_step_that_undoes_and_redoes() {
+    let extras = Extras {
+        name: "u",
+        notes: &[],
+        source: None,
+    };
+    for finished in [false, true] {
+        for (member, _) in MEMBERS {
+            let mut s = begun(finished);
+            let (before, case) = (write(&s, &extras), format!("{member} {finished}"));
+            let record = format!(r#"[{{"key":"b",{member}}}]"#);
+            s.host_edit(&record)
+                .unwrap_or_else(|e| panic!("{case}: {e:?}"));
+            let after = write(&s, &extras);
+            assert!(after != before && solved(&s), "{case}");
+            assert!(s.undo().unwrap(), "{case}");
+            assert!(write(&s, &extras) == before && solved(&s), "{case}");
+            assert!(s.redo().unwrap(), "{case}");
+            assert!(write(&s, &extras) == after && solved(&s), "{case}");
+        }
+    }
+}
+
+#[test]
+fn the_undo_and_redo_of_a_task_with_actual_dates_report_the_host_commits_values_swapped() {
+    for finished in [false, true] {
+        for (member, field) in MEMBERS {
+            let mut s = begun(finished);
+            s.host_edit(&format!(r#"[{{"key":"b",{member}}}]"#))
+                .unwrap();
+            let host = commit(&mut s);
+            assert!(s.undo().unwrap());
+            let undo = commit(&mut s);
+            assert!(s.redo().unwrap());
+            let redo = commit(&mut s);
+            let (old, new) = change(&host, field);
+            let case = format!("{member} {finished}");
+            assert_eq!(host["source"], "host", "{case}");
+            assert_eq!(
+                (&undo["source"], change(&undo, field)),
+                (&"undo".into(), (new.clone(), old.clone())),
+                "{case}"
+            );
+            assert_eq!(
+                (&redo["source"], change(&redo, field)),
+                (&"redo".into(), (old, new)),
+                "{case}"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_rollback_past_a_host_edit_of_a_task_with_actual_dates_restores_the_state_before_it() {
+    let extras = Extras {
+        name: "u",
+        notes: &[],
+        source: None,
+    };
+    for finished in [false, true] {
+        let mut s = begun(finished);
+        let before = write(&s, &extras);
+        s.host_edit(r#"[{"key":"b","start":"2026-01-12"}]"#)
+            .unwrap();
+        let seq = commit(&mut s)["seq"].as_u64().unwrap();
+        s.rollback_to(seq).unwrap();
+        assert!(write(&s, &extras) == before && solved(&s), "{finished}");
+    }
+}
+
 #[test]
 fn a_record_that_sets_actuals_is_refused_and_an_unchanged_call_changes_nothing() {
     let mut s = renamed();
@@ -154,7 +268,6 @@ fn a_record_that_sets_actuals_is_refused_and_an_unchanged_call_changes_nothing()
     s.take_commits();
     let before = (s.history_len(), s.revision());
     for (record, kind) in [
-        (r#"{"key":"b","duration":1}"#, "hasActuals"),
         (r#"{"key":"a","progress":50}"#, "hasActuals"),
         (r#"{"key":"a","actualStart":"2026-03-02"}"#, "hasActuals"),
         (r#"{"key":"b","actualFinish":"2026-03-02"}"#, "hasActuals"),
