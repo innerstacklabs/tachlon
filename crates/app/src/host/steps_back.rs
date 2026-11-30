@@ -40,4 +40,10 @@ impl Values {
         .map(Step::plain)
         .collect()
     }
+
+    /// Whether a call that sets `self` changes nothing: no step puts a value back, and no percent is still to be
+    /// worked out (it can leave the dates a record gave beside it as they were, and still set the remaining work).
+    pub(super) fn is_unchanged(&self, old: &Values, task: TaskId) -> bool {
+        self.percent.is_none() && self.steps_back(old, task).is_empty()
+    }
 }

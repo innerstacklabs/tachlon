@@ -128,10 +128,7 @@ impl Session {
         }
         if undoable {
             self.undo_refusal(&planned)?;
-            let unchanged = |(task, (new, old)): &Written| {
-                new.percent.is_none() && new.steps_back(old, *task).is_empty()
-            };
-            if planned.iter().all(unchanged) {
+            if (planned.iter()).all(|(task, (new, old))| new.is_unchanged(old, *task)) {
                 let differs = self.differences(records, &planned)?;
                 let tasks = planned.len();
                 return Ok((
