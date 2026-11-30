@@ -250,6 +250,57 @@ test("a wrapper that holds no save leaves the keys of the rows to the host, whic
   expect(app.log).toEqual(["assign task:6=" + app.held.get("task:6"), "ack 2"]);
 });
 
+// A calendar with no key is `{ calendar: n }` in a change (decision 0017). The first one is what a row names when it names none, so the host's row leaves it out; any other slot, or a link's, is put back (rule 2.5).
+const SLOT = (n: number): { calendar: number } => ({ calendar: n });
+const gone = (task: number, was: Record<string, unknown>): Change => ({ record: "task", op: "delete", key: `t${task}`, task, was: { name: "x", ...was } });
+const lag = (op: "create" | "delete", slot: unknown): Change => ({ record: "link", op, key: op === "create" ? null : "l1", link: 0, ...(op === "create" ? { set: { from: "a", to: "b", lagCalendar: slot } } : { was: { lagCalendar: slot } }) });
+/** What each handler or `save` call got of `changes` (a row, or the context's `was`), and the put-backs, for a save of `form` under `keys` `mode`. */
+async function reach(form: "function" | "handlers", mode: "chart" | "server", changes: Change[], calendar = "calendar"): Promise<{ got: { set?: Record<string, unknown>; was?: Record<string, unknown> }[]; errors: SaveError[]; log: string[] }> {
+  const [app, got, errors, answer] = [fakeApp(), [] as { set?: Record<string, unknown>; was?: Record<string, unknown> }[], [] as SaveError[], (row: Record<string, unknown>) => (mode === "server" ? { id: row.id ?? "s1", lid: row.lid ?? "s2" } : undefined)];
+  const once = (set?: Record<string, unknown>, was?: Record<string, unknown>): void => void got.push({ ...(set ? { set } : {}), ...(was ? { was } : {}) });
+  const save: Save | Handlers = form === "function" ? async (cs) => (cs.changes.forEach((c) => once(c.set, c.was)), mode === "server" ? { keys: cs.changes.flatMap((c) => (c.ref === undefined ? [] : [{ ref: c.ref, key: c.key ?? "s1" }])) } : undefined)
+    : { createTask: async (row) => (once(row), answer(row)), deleteTask: async (_k, { was }) => once(undefined, was), createLink: async (row) => (once(row), answer(row)), deleteLink: async (_k, { was }) => once(undefined, was) };
+  new SaveQueue(app, save, (e) => errors.push(e), keyRules(app, mode, undefined, NAMES, undefined, calendar)).add([commit(1, ...changes)]);
+  await settle();
+  return { got, errors, log: app.log };
+}
+
+for (const form of ["function", "handlers"] as const) {
+  for (const mode of ["chart", "server"] as const) {
+    test(`a create and a delete on the first calendar with no key leave calendar out of the host's row, with a key or without (${form}, keys: ${mode})`, async () => {
+      const { got, errors } = await reach(form, mode, [create(5, { calendar: SLOT(0), meta: SLOT(0) }), create(6, { calendar: SLOT(0) }, "t9"), gone(7, { calendar: SLOT(0) })]);
+      expect(errors).toEqual([]);
+      expect(got).toMatchObject([{ set: { name: "Task 5", meta: SLOT(0) } },{ set: { name: "Task 6" } }, { was: { name: "x" } }]);
+      expect(got.flatMap((g) => Object.keys({ ...g.set, ...g.was }))).not.toContain("calendar");
+    });
+
+    test(`a create or delete on any other calendar with no key, or a link with one, is put back with the reason and save is not called (${form}, keys: ${mode})`, async () => {
+      const cases: [Change, number][] = [[create(5, { calendar: SLOT(2) }), 2], [create(6, { calendar: SLOT(1) }, "t9"), 1], [gone(7, { calendar: SLOT(3) }), 3], [lag("create", SLOT(0)), 0], [lag("delete", SLOT(4)), 4]];
+      for (const [change, n] of cases) {
+        const { got, errors } = await reach(form, mode, [change]);
+        expect(got).toEqual([]);
+        expect(errors).toMatchObject([{ reason: "result", message: `this row or link is on calendar ${n}, which has no key; give every calendar a key` }]);
+      }
+    });
+
+    test(`a calendar or lag calendar with a text key, and a custom field that holds { calendar: 3 }, reach the host as they are (${form}, keys: ${mode})`, async () => {
+      const { got, errors } = await reach(form, mode, [create(5, { calendar: "work", meta: SLOT(0) }, "t9"), gone(6, { meta: SLOT(3) }), lag("create", { calendar: "work" }), lag("delete", "24h")]);
+      expect(errors).toEqual([]);
+      expect(got).toMatchObject([{ set: { calendar: "work", meta: SLOT(0) } }, { was: { meta: SLOT(3) } }, { set: { lagCalendar: { calendar: "work" } } }, { was: { lagCalendar: "24h" } }]);
+    });
+  }
+
+  test(`a host that names the calendar cal gets no cal for slot 0, a put-back for another slot, and its own calendar member untouched (${form})`, async () => {
+    const first = await reach(form, "chart", [create(5, { cal: SLOT(0), calendar: SLOT(3) })], "cal");
+    expect(first.errors).toEqual([]);
+    expect(first.got).toMatchObject([{ set: { calendar: SLOT(3) } }]);
+    expect(first.got[0]!.set).not.toHaveProperty("cal");
+    const other = await reach(form, "chart", [create(5, { cal: SLOT(2) })], "cal");
+    expect(other.got).toEqual([]);
+    expect(other.errors).toMatchObject([{ message: "this row or link is on calendar 2, which has no key; give every calendar a key" }]);
+  });
+}
+
 test("with save, a row with no key or the key another row of its kind holds is refused by name", () => {
   expect(keyMistake("task", [{ key: "a" }, { key: "b" }])).toBeUndefined();
   expect(keyMistake("task", undefined)).toBeUndefined();
