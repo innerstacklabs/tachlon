@@ -4,11 +4,14 @@ use super::{Extras, FORMAT, VERSION, base64};
 use crate::Session;
 use crate::constraint::fallback_floor;
 use crate::json::quote;
+use baseline::push_baseline;
 use engine::{
     Calendar, CalendarId, DEFAULT_STARTED_LATE_START, DEFAULT_UNSTARTED_REMAINING, DepId,
     LagCalendar, Limit, LinkType, Milestone, Pin, ScheduleOptions, TaskId,
 };
 use std::fmt::Write;
+
+mod baseline;
 
 /// The session as a schedule document (version 1): one JSON text, keys in a fixed order, no
 /// insignificant whitespace. Only live tasks are written, numbered 0 to n-1 in outline order (id
@@ -166,36 +169,7 @@ pub fn write(session: &Session, extras: &Extras<'_>) -> String {
     }
 
     out.push_str("],\"baseline\":");
-    match session.baseline() {
-        None => out.push_str("null"),
-        Some(baseline) => {
-            out.push_str("{\"data_date\":");
-            push_opt(&mut out, baseline.data_date());
-            let _ = write!(
-                out,
-                ",\"project_finish\":{},\"tasks\":[",
-                baseline.project_finish()
-            );
-            for (i, &old) in order.iter().enumerate() {
-                if i > 0 {
-                    out.push(',');
-                }
-                match baseline.task(old) {
-                    Some(t) => {
-                        let _ = write!(out, "[{},{},", t.es, t.ef);
-                        match t.float {
-                            Some(float) => {
-                                let _ = write!(out, "{float}]");
-                            }
-                            None => out.push_str("null]"),
-                        }
-                    }
-                    None => out.push_str("null"),
-                }
-            }
-            out.push_str("]}");
-        }
-    }
+    push_baseline(&mut out, session, &order);
 
     out.push_str(",\"view\":{\"collapsed\":[");
     let mut first = true;
