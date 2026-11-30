@@ -219,3 +219,93 @@ fn a_refused_select_changes_nothing_and_leaves_no_undo_step() {
         "the last step is still the set of b"
     );
 }
+
+/// `{"name","records"}` sets for `hold_baselines`, one per (name, dates).
+fn sets(of: &[(&str, [&str; 2])]) -> String {
+    let one =
+        |(n, when): &(&str, [&str; 2])| format!(r#"{{"name":"{n}","records":{}}}"#, records(*when));
+    format!("[{}]", of.iter().map(one).collect::<Vec<_>>().join(","))
+}
+
+/// The selected name and the names of the others.
+fn shape(s: &Session) -> (Option<&str>, Vec<Option<&str>>) {
+    let b = s.baseline().unwrap();
+    (b.name(), names(b))
+}
+
+#[test]
+fn held_baselines_are_read_against_the_chosen_one_with_no_edit() {
+    let (mut s, t1) = keyed();
+    let revision = s.revision();
+    let given = sets(&[("late", LATE), ("early", EARLY)]);
+    s.hold_baselines(&given, Some("late")).unwrap();
+    let (then, live) = then_of(&s, &held(&s));
+    assert_eq!(s.baseline_diff().unwrap(), brute_force(&s, &then, &live));
+    assert_eq!(shape(&s), (Some("late"), vec![Some("early")]));
+    assert!(!s.can_undo() && s.history_len() == (0, 0) && s.revision() == revision);
+    let cell = variance(&s, t1);
+    s.hold_baselines("[]", Some("early")).unwrap();
+    assert_ne!(variance(&s, t1), cell, "the column reads the chosen one");
+    assert_eq!(shape(&s), (Some("early"), vec![Some("late")]));
+}
+
+#[test]
+fn with_no_choice_the_last_is_selected_and_the_same_name_twice_keeps_the_later() {
+    let (mut s, t1) = keyed();
+    s.hold_baselines(&sets(&[("a", LATE), ("b", EARLY), ("a", EARLY)]), None)
+        .unwrap();
+    assert_eq!(shape(&s), (Some("a"), vec![Some("b")]));
+    let (mut other, _) = keyed();
+    named(&mut other, "a", EARLY);
+    let want = held(&other).task(t1).unwrap().es;
+    assert_eq!(held(&s).task(t1).unwrap().es, want, "the later `a` won");
+}
+
+#[test]
+fn the_files_own_selected_baseline_stays_held_when_the_call_selects_one() {
+    let (mut s, _) = keyed();
+    named(&mut s, "own", LATE);
+    let steps = s.history_len();
+    s.set_read_only(true); // a start-time apply is no edit, so a read-only chart takes it
+    s.hold_baselines(&sets(&[("x", EARLY), ("y", LATE)]), Some("x"))
+        .unwrap();
+    assert_eq!(shape(&s), (Some("x"), vec![Some("own"), Some("y")]));
+    assert_eq!(s.history_len(), steps, "no undo step");
+}
+
+#[test]
+fn an_empty_list_changes_nothing_unless_it_chooses_a_held_one() {
+    let (mut s, _) = keyed();
+    assert_eq!(s.hold_baselines("[]", None), Ok(()));
+    assert!(s.hold_baselines("[]", Some("a")).is_err() && s.baseline().is_none());
+    named(&mut s, "a", LATE);
+    named(&mut s, "b", EARLY);
+    let before = held(&s);
+    assert_eq!(s.hold_baselines("[]", None), Ok(()));
+    assert!(Arc::ptr_eq(&held(&s), &before));
+    s.hold_baselines("[]", Some("a")).unwrap();
+    assert_eq!(shape(&s), (Some("a"), vec![Some("b")]));
+}
+
+#[test]
+fn a_refused_call_changes_neither_the_held_set_nor_the_selection() {
+    let (mut s, _) = keyed();
+    named(&mut s, "a", LATE);
+    named(&mut s, "b", EARLY);
+    let before = held(&s);
+    let good = sets(&[("c", LATE)]);
+    let wrong = r#"{"name":"d","records":[{"key":"t1","start":"x","finish":"y"}]}"#;
+    let second = format!("{},{wrong}]", good.trim_end_matches(']'));
+    let calls = [
+        (r#"[{"name":"","records":[]}]"#, None, "badValue"),
+        (&good, Some(""), "badValue"),
+        (&good, Some("nope"), "unknownBaseline"),
+        (&second, None, "badValue"),
+    ];
+    for (given, choice, kind) in calls {
+        let refused = s.hold_baselines(given, choice).unwrap_err();
+        assert_eq!(refused.kind, kind, "{given}");
+        assert!(Arc::ptr_eq(&held(&s), &before), "{given}");
+        assert_eq!(refused.record.is_some(), given == second, "{given}");
+    }
+}

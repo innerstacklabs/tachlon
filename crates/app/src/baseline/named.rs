@@ -20,14 +20,23 @@ impl Session {
         if held.name() == Some(name) {
             return Ok(());
         }
-        let target = held.others.iter().find(|o| o.name() == Some(name));
-        let baseline = target.ok_or_else(unknown)?.as_ref().clone();
-        let baseline = Some(Arc::new(baseline.joined(Some(held))));
-        self.edit(Edit::SetBaseline { baseline })
+        let baseline = Baseline::selecting(held, name).ok_or_else(unknown)?;
+        self.edit(Edit::SetBaseline {
+            baseline: Some(baseline),
+        })
     }
 }
 
 impl Baseline {
+    /// The baseline `held` holds under `name` as the selected one over `held`, or `held` itself when it has that name.
+    pub(crate) fn selecting(held: &Arc<Baseline>, name: &str) -> Option<Arc<Baseline>> {
+        if held.name() == Some(name) {
+            return Some(Arc::clone(held));
+        }
+        let target = held.others.iter().find(|o| o.name() == Some(name))?;
+        Some(Arc::new(target.as_ref().clone().joined(Some(held))))
+    }
+
     /// This baseline as the selected one over `before`, the selected one in force. The baselines
     /// `before` held stay in `others`, except one under this name, which this replaces. `before`
     /// joins them unless it has this name, with its own `others` emptied so none holds another.
