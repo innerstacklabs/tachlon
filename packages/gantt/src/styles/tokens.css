@@ -63,7 +63,7 @@
   --gantt-status-h: 22px;
   /* Task list layout (Ledger metrics, both themes). --gantt-cols is the one place the column grid is set: a column is added by changing it and the cells. */
   /* In a box under 630px (777px with the ID column) the 420px floor gives way: the list keeps two thirds at most, the canvas a third. */
-  --gantt-table-w: clamp(min(420px, calc(200% / 3 - var(--gantt-ids-w, 0px))), calc(50% - var(--gantt-ids-w, 0px)), 800px);
+  --gantt-table-w: clamp(max(0px, min(420px, calc(200% / 3 - var(--gantt-ids-w, 0px)))),calc(50% - var(--gantt-ids-w, 0px)), 800px);
   /* The ID and WBS tracks before a file is open; table.ts then sets both on the root, in px, from the file's longest ID and WBS code:
      the text, --gantt-code-pad, at least --gantt-code-min and at most the cap (--gantt-id-max, --gantt-wbs-max). */
   --gantt-id-col: 92px;

@@ -89,6 +89,16 @@ for (const [name, ids, width] of [["without", false, 390], ["with", true, 600]] 
   });
 }
 
+test("a key pressed in a box with no width stores no 0 px list: shown again, the list is 420 px", async ({ g }) => {
+  await g.open({ n: 2000 });
+  await embed(g, 0);
+  await g.page.locator("#split").focus();
+  await g.page.keyboard.press("ArrowLeft");
+  await g.page.evaluate(() => ((document.getElementById("app")!.parentElement as HTMLElement).style.width = "1000px"));
+  await g.nextFrame(2);
+  expect((await widths(g)).table, "the list once the box is shown").toBe(LIST_MIN);
+});
+
 test("a double-click puts the default width back", async ({ g }) => {
   await g.open({ n: 2000 });
   const start = (await widths(g)).table;

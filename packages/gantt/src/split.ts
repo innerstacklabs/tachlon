@@ -42,8 +42,10 @@ export function installSplit(shell: Shell): Split { // oxlint-disable-line max-l
   const current = (): number => table.getBoundingClientRect().width - idExtra();
   const bounds = (): [number, number] => {
     // The same floor as tokens.css: in a narrow box the list keeps two thirds at most, so the canvas keeps a third.
-    const min = Math.min(LIST_MIN, (root.clientWidth * 2) / 3 - idsW());
-    return [min, Math.max(min, root.clientWidth - CANVAS_MIN - idExtra())];
+    // A box with no width (hidden or collapsed) keeps LIST_MIN, so a key pressed there never stores a 0 px list.
+    const w = root.clientWidth;
+    const min = w === 0 ? LIST_MIN : Math.max(0, Math.min(LIST_MIN, (w * 2) / 3 - idsW()));
+    return [min, Math.max(min, w - CANVAS_MIN - idExtra())];
   };
   /** Write the token (empty removes it); the page's own value is read first, so it is not mistaken for ours later. */
   const write = (value: string): void => {
