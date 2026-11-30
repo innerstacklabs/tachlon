@@ -143,17 +143,40 @@ impl App {
         self.session.clear_history();
     }
 
-    /// `set_baseline_records`, answered as JSON: `{"ok":true}`, a record's refusal as `update_tasks` answers it, or
-    /// the edit's as `try_set_baseline` does (`busy`, `readOnly`, `notAllowed`, `refused`).
-    pub fn try_set_baseline_records(&mut self, json: &str) -> String {
+    /// `set_named_baseline_records`, answered as JSON: `{"ok":true}`, a record's refusal as `update_tasks` answers it (a `name`
+    /// of no characters is `badValue`, member `name`), or the edit's as `try_set_baseline` does (`busy`, `readOnly`,
+    /// `notAllowed`, `refused`). A `name` makes it the selected baseline; with none the baseline is unnamed.
+    #[expect(
+        clippy::needless_pass_by_value,
+        reason = "wasm_bindgen takes an optional string by value; `Option<&str>` has no ABI"
+    )]
+    pub fn try_set_baseline_records(&mut self, json: &str, name: Option<String>) -> String {
         if self.session.busy() {
             return answer(Err(EditError::Busy), &self.session.texts);
         }
-        match self.session.set_baseline_records(json) {
+        match (self.session).set_named_baseline_records(json, name.as_deref()) {
             Ok(()) => r#"{"ok":true}"#.to_string(),
             Err(BaselineRecordsError::Record(error)) => record_refusal(error),
             Err(BaselineRecordsError::Edit(error)) => answer(Err(error), &self.session.texts),
         }
+    }
+
+    /// `select_baseline`, answered as JSON: `{"ok":true}` or `{"ok":false,"reason":r}` (`unknownBaseline`, `busy`, `readOnly`,
+    /// `notAllowed`, `refused`, or `badValue` with member `name` for a name of no characters).
+    pub fn try_select_baseline(&mut self, name: &str) -> String {
+        if self.session.busy() {
+            return answer(Err(EditError::Busy), &self.session.texts);
+        }
+        if name.is_empty() {
+            let member = Some("name".to_string());
+            return record_refusal(UpdateError {
+                kind: "badValue",
+                record: None,
+                member,
+            });
+        }
+        let selected = self.session.select_baseline(name);
+        answer(selected.map(|()| None), &self.session.texts)
     }
 
     /// `set_overlay_records` (null removes it), answered as JSON: `{"ok":true}` or a record's refusal as `update_tasks` answers it.
