@@ -42,7 +42,7 @@ async function saveAndLose(page: Page, names: (string | undefined)[]) {
       const chart = await w.__host.mount({ schedule: new File([new Uint8Array(file as number[])], "plan.gantt") });
       for (const name of names as string[]) if (chart.commands.setBaseline([record], name).ok !== true) throw new Error("setBaseline refused");
       const read = { rows: chart.state().baseline?.rows ?? null, fileName: chart.state().fileName };
-      if (chart.backend() === "WebGPU") w.gantt.failNextFrame(false);
+      if (chart.backend() !== "WebGPU") throw new Error(`mounted on ${chart.backend()}, so there is no WebGPU frame to fail`); w.gantt.failNextFrame(false);
       await chart.download();
       return read;
     }, [FILE, RECORD, names] as const),
@@ -74,7 +74,7 @@ async function afterRestart(page: Page, name?: string) {
 }
 test("a saved baseline survives the restart to WebGL2, with its variance cells, the file's name and the mark off", async ({ page }) => {
   const { before, downloadName } = await saveAndLose(page, [undefined]);
-  expect(before.rows, "positive reading: the baseline is there").toBe(1);
+  expect([before.rows, before.fileName], "positive reading: the baseline is there, on plan.gantt").toEqual([1, "plan.gantt"]);
   const restarted = await afterRestart(page);
   expect(restarted.after.mark, "saved, so the mark is off after the restart").toBe(false);
   expect(restarted.after.rows, "the baseline survives the restart").toBe(1);
