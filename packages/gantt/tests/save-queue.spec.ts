@@ -6,9 +6,10 @@ import { chromePath } from "./support/knobs";
 // A host that saves through a function (decision 0022, rule 3.3): the chart sends it each commit in order, one at a time, and a `SaveRefused` puts the commit and those behind it back.
 // The page mounts the real chart twice over: plain `mount` with a function `save`, and the React component, whose `save` prop is swapped between two edits.
 const MODULE = `import { mount, SaveRefused } from "/src/index.ts";
-import { createElement as h } from "react"; import { createRoot } from "react-dom/client"; import { Gantt } from "/src/react.tsx";
+import { createElement as h } from "react"; import { flushSync } from "react-dom"; import { createRoot } from "react-dom/client"; import { Gantt } from "/src/react.tsx";
 const wait = (ms) => new Promise((done) => setTimeout(done, ms)), log = [], schedule = { demo: 30 }, run = { open: 0, peak: 0, refuse: "", mounts: 0 };
-let root;
+let root, ready;
+const started = new Promise((done) => (ready = done)); // onReady has told the host the chart is mounted
 const save = (name) => async (set) => {
   const day = set.changes[0].set.dataDate.slice(0, 10);
   log.push(name + ":" + day), run.peak = Math.max(run.peak, ++run.open);
@@ -17,7 +18,7 @@ const save = (name) => async (set) => {
   if (day === run.refuse) throw new SaveRefused({ message: "locked by the planner" });
 };
 const edit = (...days) => days.forEach((day) => window.chart.commands.setDataDate(day));
-const react = async (name) => { root ??= createRoot(document.getElementById("app")); root.render(h(Gantt, { schedule, forceWebgl: true, save: save(name), onReady: (chart) => ((window.chart = chart), run.mounts++) })); await wait(500); };
+const react = async (name) => { root ??= createRoot(document.getElementById("app")); flushSync(() => root.render(h(Gantt, { schedule, forceWebgl: true, save: save(name), onReady: (chart) => ((window.chart = chart), run.mounts++, ready()) }))); await started; }; // flushSync runs the render's effects, among them the one that makes the new save the function the chart calls
 const counts = [], never = () => new Promise(() => undefined);
 const gpu = async () => ((window.chart = await mount(document.getElementById("app"), { schedule: { demo: 30 }, save: never })), window.chart.on("change", (s) => counts.push(s.unsavedCommits)));
 const quick = async (refuse) => ((window.chart = await mount(document.getElementById("app"), { schedule: { demo: 30 }, forceWebgl: true, save: async () => { if (refuse) throw new SaveRefused({ message: "no" }); } })), window.chart.on("change", (s) => counts.push(s.unsavedCommits)));
