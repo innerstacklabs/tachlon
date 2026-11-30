@@ -24,9 +24,28 @@ impl Session {
     /// [`BaselineRecordsError::Record`] for the first record read wrong: `badJson` (or no records), `noKey`, `unknownKey`,
     /// `duplicateKey`, `badValue` (its `member`) or `finishBeforeStart`, with its position from 0; else the edit's refusal.
     pub fn set_baseline_records(&mut self, json: &str) -> Result<(), BaselineRecordsError> {
+        self.set_named_baseline_records(json, None)
+    }
+
+    /// [`Self::set_baseline_records`] under `name`, which becomes the selected baseline: the one in force moves to
+    /// [`Baseline::others`], and a baseline already under `name` is replaced. One undo step.
+    ///
+    /// # Errors
+    ///
+    /// `badValue` of member `name` when it is `Some` and empty, before any record is read; else as `set_baseline_records`.
+    pub fn set_named_baseline_records(
+        &mut self,
+        json: &str,
+        name: Option<&str>,
+    ) -> Result<(), BaselineRecordsError> {
+        if name == Some("") {
+            let bad = UpdateError::new("badValue", None, Some("name"));
+            return Err(BaselineRecordsError::Record(bad));
+        }
         let baseline = self.read_baseline_records(json);
         let baseline = baseline.map_err(BaselineRecordsError::Record)?;
-        let baseline = Some(Arc::new(baseline));
+        let baseline = baseline.with_name(name.map(Arc::from));
+        let baseline = Some(Arc::new(baseline.joined(self.baseline.as_ref())));
         self.edit(Edit::SetBaseline { baseline })
             .map_err(BaselineRecordsError::Edit)
     }

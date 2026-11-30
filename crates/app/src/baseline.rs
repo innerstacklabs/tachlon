@@ -7,6 +7,7 @@
 //! schedule: [`Session::reopen`] starts without one.
 
 mod edits;
+mod named;
 mod summary;
 use summary::{BaselineJson, Memo};
 pub use summary::{BaselineSummary, DRAG_SUMMARY_INTERVAL_MS, SUMMARY_JSON_MAX};
@@ -43,6 +44,10 @@ pub struct Baseline {
     /// Tasks of the older file this baseline was read from that are not in the session: it has no
     /// slot for them, so the summary counts them as removed. Zero for any other baseline.
     unmatched: u32,
+    /// The name a host gave it; `None` for one set from the chart or a file.
+    name: Option<Arc<str>>,
+    /// The other baselines the session holds, in the order they were set. None holds `others`.
+    others: Vec<Arc<Baseline>>,
     /// The last [`BaselineSummary`] read against this snapshot. Not part of what the baseline is:
     /// a clone starts without it and two baselines are equal whatever they remember.
     memo: Memo,
@@ -77,6 +82,8 @@ impl Baseline {
             project_finish: solution.project_finish,
             data_date,
             unmatched: 0,
+            name: None,
+            others: Vec::new(),
             memo: Memo::default(),
         }
     }
@@ -90,6 +97,8 @@ impl Baseline {
             project_finish,
             data_date: None,
             unmatched: 0,
+            name: None,
+            others: Vec::new(),
             memo: Memo::default(),
         }
     }
@@ -124,6 +133,8 @@ impl Baseline {
         Baseline::from_parts(tasks, self.project_finish)
             .with_data_date(self.data_date)
             .with_unmatched(self.unmatched)
+            .with_name(self.name.clone())
+            .with_others(self.others.clone())
     }
 
     /// This baseline with `task`'s entry reset to its current dates and float; every other entry,
@@ -146,6 +157,30 @@ impl Baseline {
     pub fn with_data_date(mut self, data_date: Option<Instant>) -> Baseline {
         self.data_date = data_date;
         self
+    }
+
+    /// This baseline under `name`.
+    #[must_use]
+    pub fn with_name(mut self, name: Option<Arc<str>>) -> Baseline {
+        self.name = name;
+        self
+    }
+
+    /// This baseline holding `others`.
+    #[must_use]
+    pub(crate) fn with_others(mut self, others: Vec<Arc<Baseline>>) -> Baseline {
+        self.others = others;
+        self
+    }
+
+    /// The name a host gave it, if it did.
+    pub fn name(&self) -> Option<&str> {
+        self.name.as_deref()
+    }
+
+    /// The baselines held besides this one, the selected one.
+    pub fn others(&self) -> &[Arc<Baseline>] {
+        &self.others
     }
 
     /// The data date the session had when the baseline was set.

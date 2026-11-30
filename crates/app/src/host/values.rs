@@ -124,16 +124,17 @@ impl Session {
     /// The baseline update of a set or a clear: each side is `null` or the baseline's project
     /// finish with the data date it was taken at.
     fn baseline_update(&self, edit: &Edit) -> Vec<String> {
-        let held = |finish, date| {
+        let held = |finish, date, name: Option<&str>| {
             let (finish, date) = (self.date(Some(finish)), self.date(date));
-            format!(r#"{{"projectFinish":{finish},"dataDate":{date}}}"#)
+            let name = name.map_or_else(String::new, |n| format!(r#","name":{}"#, quote(n)));
+            format!(r#"{{"projectFinish":{finish},"dataDate":{date}{name}}}"#)
         };
-        let of = |b: &Baseline| held(b.project_finish(), b.data_date());
+        let of = |b: &Baseline| held(b.project_finish(), b.data_date(), b.name());
         let old = self.baseline.as_deref().map_or_else(|| "null".into(), of);
         let new = match edit {
             Edit::SetBaseline { baseline: Some(b) } => of(b),
             Edit::SetBaseline { baseline: None } => {
-                held(self.solution.project_finish, self.data_date)
+                held(self.solution.project_finish, self.data_date, None)
             }
             _ => "null".into(),
         };

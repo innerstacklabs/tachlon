@@ -352,7 +352,7 @@ impl Session {
         let file_only_links = linked(&self.links_only_in_file(schedule, meta), &self.texts);
         let here_only_links = linked(&self.links_only_here(schedule, meta), &self.texts);
         self.edit(Edit::SetBaseline {
-            baseline: Some(Arc::new(baseline)),
+            baseline: Some(Arc::new(baseline.joined(self.baseline.as_ref()))),
         })?;
         // No entry is kept for a task deleted here, so the summary's removed is the file's alone.
         let summary = self.baseline_diff().unwrap_or_default();
