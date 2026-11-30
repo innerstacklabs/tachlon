@@ -20,6 +20,7 @@ What changed in each npm release, newest first. Each entry says what you must ch
 - `chart.commands.setBaseline(records, name)` keeps the baseline under a name and compares against it, and `chart.commands.selectBaseline(name)` compares against another one a host set the same way. Setting a name again replaces that baseline, and each is one Undo step. A name that is not a text of one character or more is refused as `"badValue"`, and a name no baseline is held under as the new `"unknownBaseline"`.
 - `App.move_task` moves a row and its subtree to the place you name (`parent`, `after` or `first`, as `App.add_task` reads them), keeping the selection and the scroll, and forgets the person's undo steps that named the moved rows. It is no edit: no undo step is made and `revision` stays.
 - `hostEdit` takes a change of the name, duration, start or limits of a task that has started or finished, and a record that sets `progress`, `actualStart`, `actualFinish` or `remaining`, as one undo step: one Undo takes it back and Redo brings it again. It no longer answers `"hasActuals"`; it still answers `"notAllowed"`, and a host that matched on `"hasActuals"` from `hostEdit` can drop that case.
+- A baseline a host sets, and names, stays on the chart, with its variance columns, when WebGPU fails and the chart restarts on WebGL2, also after the schedule was saved. It was lost after a save, because the restart started again from the `schedule` file, which holds no baseline; the restart now keeps the document, with the file's name.
 
 ## 0.5.0
 

@@ -8,7 +8,7 @@ import { reason } from "./boot.js";
 import { createEvents, type EventReads, type Events } from "./events.js";
 import { unusable } from "./frame-guard.js";
 import type { Gantt, MountOptions } from "./index.js";
-import { MountError, type StartSource } from "./mount-load.js";
+import { MountError, sourceName, type StartSource } from "./mount-load.js";
 import type { PublicApp } from "./api.js";
 import { type Shell, takeDown } from "./shell.js";
 import { claimIds } from "./dom.js";
@@ -53,7 +53,7 @@ export interface FileRecord {
 /** One running chart: what the host drives, and whether its schedule is still the one it started on. */
 export interface Started {
   gantt: Gantt;
-  /** A file was opened, or the schedule was edited, since the start. */
+  /** A file was opened, the schedule was edited, or a baseline is held, since the start. */
   changed(): boolean;
   /** The unsaved mark is on. */
   unsaved(): boolean;
@@ -161,8 +161,8 @@ export async function mountSwitching( // oxlint-disable-line max-lines-per-funct
     await Promise.allSettled([...running]);
     const old = current;
     let source: StartSource = options.schedule;
-    // The document is kept when the schedule has changes no save holds (a baseline set or cleared moves no revision, but the mark
-    // sees it), differs from what `mount` was given, or was given as `tasks` and `links`, which `mount` lets go once it has started. A
+    // The document is kept when the schedule has changes no save holds, holds a baseline (setting or clearing one moves no revision,
+    // and a save turns the mark off), differs from what `mount` was given, or was given as `tasks` and `links`, which `mount` lets go once it has started. A
     // state that cannot be read counts as changed, so the document is tried anyway.
     const read = (what: () => boolean): boolean => {
       try {
@@ -177,7 +177,7 @@ export async function mountSwitching( // oxlint-disable-line max-lines-per-funct
     let lostEdits = "";
     try {
       kept = old.gantt.toDocument();
-      if (unsaved || changed || source === undefined) source = { document: kept, carried: true };
+      if (unsaved || changed || source === undefined) source = { document: kept, carried: true, name: sourceName(options.schedule) ?? undefined };
     } catch (err) {
       console.error("the schedule could not be kept for WebGL2", err);
       if (unsaved || changed) {

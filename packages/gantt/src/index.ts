@@ -5,7 +5,7 @@
 // `mount` today is `main.ts` (the developer page). Every export here is a row under "Page entry" in
 // docs/WASM_API.md, and the `entry` architecture check keeps the two lists equal.
 import { App } from "./wasm/app.js";
-import { engine, load, MountError, renderError, type StartSource } from "./mount-load.js";
+import { engine, load, MountError, renderError, sourceName, type StartSource } from "./mount-load.js";
 import { createGantt } from "./gantt-object.js";
 import { hostData } from "./host-data.js";
 import { DENSITIES, type Fields, type Gantt, type MountOptions, type SaveError } from "./gantt-types.js";
@@ -219,7 +219,7 @@ async function startIn(root: HTMLDivElement, page: PageKnobs | undefined, source
 
   // What the schedule is called: the opened file's name without its extension, which Save writes into the document and names the download by.
   const docName = "document" in source ? (source.document as { name?: unknown } | null)?.name : undefined;
-  let name = typeof docName === "string" && docName !== "" ? docName : documentName(source instanceof File ? source.name : undefined);
+  let name = typeof docName === "string" && docName !== "" ? docName : documentName(sourceName(source) ?? undefined);
   // The note a save leaves, bottom right: hidden by the next edit (the save mark's callback) or the next open.
   const saveNote = optional<HTMLDivElement>(root, "save-note");
   const note = (text: string): void => {
@@ -253,7 +253,7 @@ async function startIn(root: HTMLDivElement, page: PageKnobs | undefined, source
   // between frames must not move the state the event compares against, or an event could carry a state equal to the last sent.
   // What the open file shows a host: `adopt` sets the name and notes, the save mark's callback the unsaved flag.
   // A mount with a File starts on it; the notes are what the panel lists from the first frame.
-  const open: OpenFacts = { fileName: source instanceof File ? source.name : null, unsaved: false, unsavedCommits: 0, countMoves: 0, importNotes: Object.freeze([...(unsupported ?? [])]), customFields: names.custom.names() };
+  const open: OpenFacts = { fileName: sourceName(source), unsaved: false, unsavedCommits: 0, countMoves: 0, importNotes: Object.freeze([...(unsupported ?? [])]), customFields: names.custom.names() };
   const openFacts = (s: Status): OpenFacts => (saveState.sync(s), (open.customFields = names.custom.names()), open);
   const view = createViewState(app, openFacts);
   const hostView = createViewState(app, openFacts);
@@ -380,5 +380,5 @@ async function startIn(root: HTMLDivElement, page: PageKnobs | undefined, source
   });
   // The panel is written beside the chart, not in its root; the switch to WebGL2 takes it down with this start and writes a new one with no history.
   if (assistant !== undefined) disposers.push(mountAssistantPanel(assistant.into, assistant.send, gantt.commands, texts).destroy);
-  return { gantt, hook, changed: () => status().epoch !== s0.epoch || status().revision !== s0.revision, unsaved, file: () => adopted };
+  return { gantt, hook, changed: () => status().epoch !== s0.epoch || status().revision !== s0.revision || status().baseline !== null || s0.baseline !== null, unsaved, file: () => adopted };
 }
