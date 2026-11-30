@@ -2,7 +2,30 @@
 //! sit in its `others`.
 
 use super::Baseline;
+use crate::Session;
+use crate::edit::{Edit, EditError};
 use std::sync::Arc;
+
+impl Session {
+    /// Make the baseline held under `name` the selected one: bars, columns and counts compare
+    /// against it, and the one in force moves to `others`. One undo step through
+    /// [`Edit::SetBaseline`], so the gate refuses it as it refuses any baseline change. Selecting
+    /// the selected one changes nothing and records nothing.
+    ///
+    /// # Errors
+    /// [`EditError::UnknownBaseline`] when the chart holds none under `name`, else the edit's refusal.
+    pub fn select_baseline(&mut self, name: &str) -> Result<(), EditError> {
+        let unknown = || EditError::UnknownBaseline { name: name.into() };
+        let held = self.baseline.as_ref().ok_or_else(unknown)?;
+        if held.name() == Some(name) {
+            return Ok(());
+        }
+        let target = held.others.iter().find(|o| o.name() == Some(name));
+        let baseline = target.ok_or_else(unknown)?.as_ref().clone();
+        let baseline = Some(Arc::new(baseline.joined(Some(held))));
+        self.edit(Edit::SetBaseline { baseline })
+    }
+}
 
 impl Baseline {
     /// This baseline as the selected one over `before`, the selected one in force. The baselines

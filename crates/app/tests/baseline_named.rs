@@ -4,9 +4,10 @@
 
 use crate::common::baseline::{brute_force, set};
 use crate::common::outline_session;
+use app::Session;
 use app::baseline::Baseline;
+use app::edit::{Edit, EditError};
 use app::host::KeyTarget;
-use app::{Session, edit::Edit};
 use engine::{Solution, TaskId};
 use serde_json::Value;
 use std::sync::Arc;
@@ -164,5 +165,57 @@ fn an_unnamed_set_leaves_a_named_baseline_in_others_and_none_holds_others() {
         s.set_named_baseline_records(&records(EARLY), Some(""))
             .is_err(),
         "no empty name"
+    );
+}
+
+#[test]
+fn a_select_moves_what_the_chart_compares_against_and_one_undo_puts_it_back() {
+    let (mut s, t1) = keyed();
+    named(&mut s, "late", LATE);
+    named(&mut s, "early", EARLY);
+    let (before, cell) = (held(&s), variance(&s, t1));
+    s.select_baseline("late").unwrap();
+    let (then, live) = then_of(&s, &held(&s));
+    assert_eq!(s.baseline_diff().unwrap(), brute_force(&s, &then, &live));
+    assert_ne!(
+        variance(&s, t1),
+        cell,
+        "the variance reads the late baseline"
+    );
+    assert_eq!(names(&held(&s)), [Some("early")]);
+    s.select_baseline("late").unwrap();
+    s.undo().unwrap();
+    assert!(
+        Arc::ptr_eq(&held(&s), &before),
+        "one Undo, however often it was selected"
+    );
+    s.redo().unwrap();
+    assert_eq!(held(&s).name(), Some("late"));
+}
+
+#[test]
+fn a_refused_select_changes_nothing_and_leaves_no_undo_step() {
+    let (mut s, _) = keyed();
+    named(&mut s, "a", LATE);
+    let first = held(&s);
+    named(&mut s, "b", EARLY);
+    let unknown = EditError::UnknownBaseline { name: "c".into() };
+    assert_eq!(s.select_baseline("c"), Err(unknown.clone()));
+    assert_eq!(unknown.kind(), "unknownBaseline");
+    s.set_read_only(true);
+    assert_eq!(s.select_baseline("a"), Err(EditError::ReadOnly));
+    s.set_read_only(false);
+    s.set_capabilities(r#"{"editable":{"baseline":false}}"#)
+        .unwrap();
+    assert!(matches!(
+        s.select_baseline("a"),
+        Err(EditError::NotAllowed(_))
+    ));
+    assert_eq!(names(&held(&s)), [Some("a")]);
+    s.set_capabilities("{}").unwrap();
+    s.undo().unwrap();
+    assert!(
+        Arc::ptr_eq(&held(&s), &first),
+        "the last step is still the set of b"
     );
 }

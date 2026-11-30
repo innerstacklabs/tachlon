@@ -63,6 +63,7 @@ texts! {
     NO_BASELINE "noBaseline" "There is no baseline to clear.";
     BASELINE_ON_SUMMARY "baselineOnSummary" "\"{name}\" is a summary. Re-baseline its sub-tasks instead.";
     NOT_IN_BASELINE "notInBaseline" "\"{name}\" is not in the baseline. Use Add new.";
+    UNKNOWN_BASELINE "unknownBaseline" "The chart has no baseline named \"{name}\".";
     SEVERAL_ROWS "severalRows" "Delete works on one row. Select a single row to delete it.";
     READ_ONLY "readOnly" "This chart is read-only, so nothing in it can be changed.";
     NOT_ALLOWED_BAR_MOVE "notAllowedBarMove" "Moving a bar is not allowed.";

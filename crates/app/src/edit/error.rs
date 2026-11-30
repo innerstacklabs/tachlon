@@ -9,8 +9,8 @@ use crate::texts::{
     HAS_CHILDREN_ONE, HAS_KEY, HAS_LINKS, INSERT_GROUPED, INVALID_NAME, KEY_TAKEN, LINK_TO_SUMMARY,
     NO_BASELINE, NO_LINK_SELECTED, NO_NEXT_SIBLING, NO_OUTLINE, NO_PREVIOUS_SIBLING, NO_SELECTION,
     NOT_IN_BASELINE, NOT_STORED, PROGRESS_ON_SUMMARY, READ_ONLY, REFUSED, REPARENT_FILTERED,
-    REPARENT_GROUPED, ROLLBACK_GONE, SEVERAL_ROWS, STEP_GONE, Texts, UNKNOWN_LINK, UNKNOWN_TASK,
-    Worded, english_display,
+    REPARENT_GROUPED, ROLLBACK_GONE, SEVERAL_ROWS, STEP_GONE, Texts, UNKNOWN_BASELINE,
+    UNKNOWN_LINK, UNKNOWN_TASK, Worded, english_display,
 };
 use engine::{DepId, ScheduleError, TaskId};
 
@@ -99,6 +99,8 @@ pub enum EditError {
     BaselineOnSummary { name: String },
     /// The task was added after the baseline was set, so it has no entry to reset.
     NotInBaseline { name: String },
+    /// The chart holds no baseline under this name, so there is none to select.
+    UnknownBaseline { name: String },
     /// Text for the data date is not a day written `YYYY-MM-DD`.
     BadDataDate,
     /// [`crate::Session::apply`] does not take a data-date edit: its inverse is one edit, which cannot
@@ -199,6 +201,7 @@ impl EditError {
             Self::NoBaseline => "noBaseline",
             Self::BaselineOnSummary { .. } => "baselineOnSummary",
             Self::NotInBaseline { .. } => "notInBaseline",
+            Self::UnknownBaseline { .. } => "unknownBaseline",
             Self::BadDataDate => "badDataDate",
             Self::DataDateThroughEdit => "dataDateThroughEdit",
             Self::BadDate => "badDate",
@@ -284,6 +287,7 @@ impl Worded for EditError {
             Self::NoBaseline => plain(&NO_BASELINE),
             Self::BaselineOnSummary { name } => named(&BASELINE_ON_SUMMARY, name),
             Self::NotInBaseline { name } => named(&NOT_IN_BASELINE, name),
+            Self::UnknownBaseline { name } => named(&UNKNOWN_BASELINE, name),
             Self::SeveralRows => plain(&SEVERAL_ROWS),
             Self::ReadOnly => plain(&READ_ONLY),
             Self::NotAllowed(what) => plain(crate::host::not_allowed(what)),
