@@ -66,8 +66,8 @@ async function afterRestart(page: Page, name?: string) {
       const chart = w.__host.chart!;
       const selected = name === undefined ? null : (chart.commands.selectBaseline(name).ok ?? null);
       const cells = (JSON.parse(w.gantt.app.table_rows(0, 1)) as unknown[][])[0]!.slice(6, 8);
-      await chart.download();
-      return { rows: chart.state().baseline?.rows ?? null, cells, mark: chart.state().unsaved, fileName: chart.state().fileName, selected };
+      const { baseline, unsaved, fileName } = chart.state(); await chart.download();
+      return { rows: baseline?.rows ?? null, cells, mark: unsaved, fileName, selected };
     }, name),
   ]);
   return { after, downloadName: download.suggestedFilename() };
@@ -80,7 +80,7 @@ test("a saved baseline survives the restart to WebGL2, with its variance cells, 
   expect(restarted.after.rows, "the baseline survives the restart").toBe(1);
   expect(restarted.after.cells, "with its variance cells").toEqual(["-2d", "-2d"]);
   expect(restarted.after.fileName, "the file keeps its name").toBe(before.fileName);
-  expect(restarted.downloadName, "and the download its name").toBe(downloadName);
+  expect([downloadName, restarted.downloadName], "the download keeps its name before and after").toEqual(["plan.gantt", "plan.gantt"]);
 });
 test("two saved named baselines survive the restart to WebGL2, and the host can select the first", async ({ page }) => {
   await saveAndLose(page, ["earlier", "later"]);
