@@ -320,8 +320,8 @@ stylesheets, and `mount` inserts the markup in the root before it looks anything
 The chart never reloads the host page. When WebGPU fails, at the start or in a later frame, the
 chart takes down its canvas and renderer and starts again in the same root, forced to WebGL2, on
 the schedule it held (`packages/gantt/src/webgl-switch.ts`): the schedule `mount` was given (a file, the demo or the stress fixture) if nothing was
-opened, edited or left unsaved, else the document `toDocument()` returns (a baseline set or
-cleared moves no revision, but it is unsaved, so it is kept), with the unsaved mark still on when
+opened, edited or left unsaved and no baseline is held now or was at the start, else the document `toDocument()` returns (a baseline set or
+cleared moves no revision, so the document is kept for it, saved or not), with the unsaved mark still on when
 it was on. A chart given `tasks` and `links` always starts again on that document: `mount` keeps neither list once the first start
 has finished (a large list is the biggest thing the page's JS heap holds), and `fromTasks` read them into the document that start loaded. When `toDocument()` throws on a chart mounted with `tasks` and no `schedule`, no list is left to start from, so the WebGL2 switch fails through the `MountError` path (stage `"schedule"`): the chart shows the failure and reports a `fatal` error. A measured run (the developer page's `?measure`) is the exception: it starts again on the page's own schedule and
 runs its script again, as the reload it replaces did, because the stress fixture's head task that the drag phase needs is not in a

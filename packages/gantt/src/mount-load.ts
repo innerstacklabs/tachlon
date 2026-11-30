@@ -85,7 +85,9 @@ async function loadEngine(wasmUrl: string | URL | undefined): Promise<InitOutput
 }
 
 /** What a chart starts on: the schedule `mount` was given (`undefined` for its `tasks` and `links`), or the document of the one it held when it switched to WebGL2. */
-export type StartSource = MountOptions["schedule"] | { document: unknown; carried?: true } | { tasks: MountOptions["tasks"]; links: MountOptions["links"]; projectStart?: MountOptions["projectStart"]; dataDate?: MountOptions["dataDate"]; mustFinishBy?: MountOptions["mustFinishBy"]; options?: MountOptions["options"]; calendars?: MountOptions["calendars"]; durationUnit?: MountOptions["durationUnit"]; lagCalendar?: MountOptions["lagCalendar"] };
+export type StartSource = MountOptions["schedule"] | { document: unknown; carried?: true; name?: string } | { tasks: MountOptions["tasks"]; links: MountOptions["links"]; projectStart?: MountOptions["projectStart"]; dataDate?: MountOptions["dataDate"]; mustFinishBy?: MountOptions["mustFinishBy"]; options?: MountOptions["options"]; calendars?: MountOptions["calendars"]; durationUnit?: MountOptions["durationUnit"]; lagCalendar?: MountOptions["lagCalendar"] };
+/** The file name `ViewState.fileName` reads at a start: the file `mount` was given, or the name a switch to WebGL2 carried with the document. */
+export const sourceName = (source: StartSource): string | null => (source instanceof File ? source.name : source !== undefined && "document" in source && source.name !== undefined ? source.name : null);
 
 /**
  * Build or read the schedule `source` names, fitted to what the host stores (`capabilities`) when it came from a file, a document or plain data: `unsupported` then lists what was changed. A document `carried` over from a chart that has been running is already fitted.
