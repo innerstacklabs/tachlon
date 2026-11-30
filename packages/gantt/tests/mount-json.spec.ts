@@ -68,3 +68,21 @@ test("mount({ tasks, calendars }) shows the finish the headless call gives for t
   expect(openHeadless(data).results()[0]!.finish).toBe("2027-01-07T18:00");
   expect(await onCharts(page, `await start("a", ${JSON.stringify(data)}); return gantt.app.task_details(0).lateFinish.replace(" ", "T");`)).toBe("2027-01-07T18:00");
 });
+// tl#2081: an actual start, remaining work, a finish limit and the data date on mount reach `fromTasks`, so the start, finish, late finish and float equal the headless results; a finish limit a day too early gives float -1.
+test("mount({ tasks, links, dataDate }) shows the dates and float the headless call gives for an actual start, remaining work and a finish limit", async ({ page }) => {
+  const make = (fnlt: string) => ({ tasks: [{ id: "a", name: "a", start: "2027-01-04", duration: 4, actualStart: "2027-01-04T08:00", remaining: 2 }, { id: "b", name: "b", start: "2027-01-04", duration: 2, fnlt }], links: [{ from: "a", to: "b" }], dataDate: "2027-01-06T08:00" });
+  const floats: number[] = [];
+  for (const fnlt of ["2027-01-12", "2027-01-08"]) {
+    const headless = openHeadless(make(fnlt)).results().map(({ start, finish, lateFinish, float }) => ({ start, finish, lateFinish, float }));
+    floats.push(headless[1]!.float);
+    expect(await onCharts(page, `await start("a", ${JSON.stringify(make(fnlt))}); return [0, 1].map((i) => { const d = gantt.app.task_details(i); return { start: d.start.replace(" ", "T"), finish: d.finish.replace(" ", "T"), lateFinish: d.lateFinish.replace(" ", "T"), float: d.floatDays }; });`)).toEqual(headless);
+  }
+  expect(floats, "the ceiling a day too early gives -1").toEqual([0, -1]);
+});
+// tl#2081: a start milestone and a finish milestone after one task are a night (900 minutes) apart, and drawn that far apart.
+test("mount({ tasks }) puts a start milestone and a finish milestone on one day a night apart, and draws them so", async ({ page }) => {
+  const data = { tasks: [{ id: "a", name: "a", start: "2027-01-04", duration: 1 }, { id: "s", name: "s", start: "2027-01-04", milestone: "start" }, { id: "f", name: "f", start: "2027-01-04", milestone: "finish" }], links: [{ from: "a", to: "s" }, { from: "a", to: "f" }] };
+  const seen = (await onCharts(page, `await start("a", ${JSON.stringify(data)}); await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))); const x = (task) => gantt.app.test_bar_rects().find((r) => r.task === task).x; return [gantt.app.task_details(1).start, gantt.app.task_details(2).start, x(1) - x(2), 900 * gantt.status().pxPerMinute * devicePixelRatio];`)) as [string, string, number, number];
+  expect(seen.slice(0, 2)).toEqual(["2027-01-05 08:00", "2027-01-04 17:00"]);
+  expect(Math.abs(seen[2] - seen[3]), "the diamonds are 900 minutes apart").toBeLessThan(1);
+});
