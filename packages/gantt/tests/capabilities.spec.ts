@@ -54,6 +54,29 @@ test("a profile that turns off dates refuses a typed duration with its sentence,
   expect(await doc(page), "an allowed edit applies").not.toBe(before);
 });
 
+/** Click a duration cell, open its editor with F2, replace the text, and press Enter. */
+async function typeDurationByKeys(page: Page, text: string): Promise<void> {
+  await page.locator("#table-rows .row").nth(6).locator(".dur").click();
+  await page.keyboard.press("F2");
+  await expect(page.locator("#table-rows input.cell-edit")).toBeVisible();
+  await page.keyboard.press("Control+a");
+  await page.keyboard.type(text);
+  await page.keyboard.press("Enter");
+}
+/** What `App.set_task_fields` or `App.set_start_text` (the calls the task dialog and the Start cell make) throws, or "" when it applied. */
+const thrown = (page: Page, method: "set_task_fields" | "set_start_text", task: number, arg: unknown): Promise<string> =>
+  page.evaluate(([m, t, a]) => {
+    try { (window.gantt!.app as unknown as Record<string, (t: number, a: unknown) => unknown>)[m as string]!(t as number, a); return ""; } catch (e) { return (e as Error).message; }
+  }, [method, task, arg] as const);
+
+test("a duration typed through the cell cursor is refused with the profile's sentence", async ({ page }) => {
+  await mountCaps(page, { capabilities: { editable: { dates: false } } });
+  const before = await doc(page);
+  await typeDurationByKeys(page, "17");
+  await expect(page.locator("#table-rows .cell-error")).toHaveText("Changing dates and durations is not allowed.");
+  expect(await doc(page), "the schedule is as it was").toBe(before);
+});
+
 const dragBar = async (page: Page): Promise<void> => {
   const bar = await page.evaluate(() => {
     const { x, y, width, height } = (window.gantt!.app.test_bar_rects() as Record<string, number>[])[2]!;
@@ -72,6 +95,25 @@ test("a profile that turns off bar moves refuses a bar drag and says so in the d
   await dragBar(page);
   await expect(page.locator("#drag-note")).toHaveText("Moving a bar is not allowed.");
   expect(await doc(page), "the schedule is as it was").toBe(before);
+});
+
+test("a chart mounted with the issue's four settings refuses what the host cannot store, and still takes 2h", async ({ page }) => {
+  await mountCaps(page, { capabilities: { perTask: 1, durationStep: "hours", lagStep: "hours", dates: "day", gestures: { barMove: false } } });
+  const before = await doc(page);
+  await typeDurationByKeys(page, "90m");
+  await expect(page.locator("#table-rows .cell-error")).toHaveText("Saving allows durations in whole hours.");
+  await page.keyboard.press("Escape");
+  expect(await thrown(page, "set_start_text", 3, "2027-03-08 08:30")).toBe("Saving allows dates without a time of day.");
+  await dragBar(page);
+  await expect(page.locator("#drag-note")).toHaveText("Moving a bar is not allowed.");
+  expect(await doc(page), "each refusal changed nothing").toBe(before);
+  expect(await thrown(page, "set_task_fields", 2, { fnlt: "2027-03-08" }), "the first limit is stored").toBe("");
+  const oneLimit = await doc(page);
+  expect(await thrown(page, "set_task_fields", 2, { snlt: "2027-03-01" })).toContain("Saving allows date limits: at most 1 for a task.");
+  expect(await doc(page), "the second limit changed nothing").toBe(oneLimit);
+  await typeDurationByKeys(page, "2h");
+  await expect(page.locator("#table-rows .cell-error")).toHaveCount(0);
+  expect(await doc(page), "2h applies").not.toBe(oneLimit);
 });
 
 test("a host that words the refusals sees its own sentence for each kind of change it turned off", async ({ page }) => {
