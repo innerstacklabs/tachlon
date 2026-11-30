@@ -161,6 +161,19 @@ impl App {
         }
     }
 
+    /// `hold_baselines`, answered as JSON: `{"ok":true}` or a refusal as `update_tasks` answers it (`badValue` of member `name`,
+    /// `badJson`, a record's, or `unknownBaseline`). Not an edit: no busy check, no undo step, no commit, `revision` kept.
+    #[expect(
+        clippy::needless_pass_by_value,
+        reason = "wasm_bindgen takes an optional string by value; `Option<&str>` has no ABI"
+    )]
+    pub fn try_hold_baselines(&mut self, json: &str, selected: Option<String>) -> String {
+        match self.session.hold_baselines(json, selected.as_deref()) {
+            Ok(()) => r#"{"ok":true}"#.to_string(),
+            Err(error) => record_refusal(error),
+        }
+    }
+
     /// `select_baseline`, answered as JSON: `{"ok":true}` or `{"ok":false,"reason":r}` (`unknownBaseline`, `busy`, `readOnly`,
     /// `notAllowed`, `refused`, or `badValue` with member `name` for a name of no characters).
     pub fn try_select_baseline(&mut self, name: &str) -> String {

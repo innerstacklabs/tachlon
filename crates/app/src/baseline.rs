@@ -336,7 +336,7 @@ impl Session {
     /// The table redraws on a stamp change, and the shell reads the baseline when it moves. The
     /// Slipped, Joined critical and Left critical filters read the baseline, so they follow it, and
     /// go off when there is none.
-    fn baseline_changed(&mut self) {
+    pub(crate) fn baseline_changed(&mut self) {
         if self.baseline.is_none() && self.row_filter.needs_baseline() {
             self.row_filter = RowFilter::Off;
         }

@@ -50,9 +50,60 @@ impl Session {
             .map_err(BaselineRecordsError::Edit)
     }
 
+    /// Hold the baselines in `sets`, an array of `{"name","records"}` with records as [`Self::set_baseline_records`] reads
+    /// them, and compare against `selected`, else the last one given. Each set joins what is held, starting from the
+    /// session's own: a baseline already held stays, and one under the same name (also one given twice) is replaced by
+    /// the later. Not an edit: no undo step and no gate, so a read-only chart takes it. Call it once, as the chart starts,
+    /// never on a restart that carries the saved baselines. An empty list with no `selected` changes nothing.
+    ///
+    /// # Errors
+    ///
+    /// `badValue` of member `name` for a set name or a `selected` that is not a text of at least one character;
+    /// `badJson` for `sets` that is not an array or a set with no records; a record's refusal as `set_baseline_records`
+    /// names it, its position from 0 in its set; `unknownBaseline` when `selected` names none held. On any refusal nothing
+    /// is held or selected that was not before.
+    pub fn hold_baselines(
+        &mut self,
+        sets: &str,
+        selected: Option<&str>,
+    ) -> Result<(), UpdateError> {
+        let bad_json = || UpdateError::new("badJson", None, None);
+        let bad_name = || UpdateError::new("badValue", None, Some("name"));
+        if selected == Some("") {
+            return Err(bad_name());
+        }
+        let root = parse(sets).map_err(|_| bad_json())?;
+        let sets = root.as_array().ok_or_else(bad_json)?;
+        let mut held = self.baseline.clone();
+        for set in sets {
+            let name = set.get("name").and_then(Value::as_str);
+            let name = name.filter(|name| !name.is_empty()).ok_or_else(bad_name)?;
+            let records = set.get("records").ok_or_else(bad_json)?;
+            let baseline = self.read_baseline_value(records)?;
+            let baseline = baseline.with_name(Some(Arc::from(name)));
+            held = Some(Arc::new(baseline.joined(held.as_ref())));
+        }
+        if let Some(name) = selected {
+            let chosen = held
+                .as_ref()
+                .and_then(|held| Baseline::selecting(held, name));
+            held = Some(chosen.ok_or_else(|| UpdateError::new("unknownBaseline", None, None))?);
+        }
+        if sets.is_empty() && selected.is_none() {
+            return Ok(());
+        }
+        self.baseline = held;
+        self.baseline_changed();
+        Ok(())
+    }
+
     pub(super) fn read_baseline_records(&self, json: &str) -> Result<Baseline, UpdateError> {
+        let root = parse(json).map_err(|_| UpdateError::new("badJson", None, None))?;
+        self.read_baseline_value(&root)
+    }
+
+    fn read_baseline_value(&self, root: &Value) -> Result<Baseline, UpdateError> {
         let fail = |kind, at, member: Option<&str>| UpdateError::new(kind, at, member);
-        let root = parse(json).map_err(|_| fail("badJson", None, None))?;
         let records = root.as_array().filter(|records| !records.is_empty());
         let records = records.ok_or_else(|| fail("badJson", None, None))?;
         let mut tasks = vec![None; self.schedule.tasks().len()];
