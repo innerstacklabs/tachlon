@@ -21,6 +21,7 @@ What changed in each npm release, newest first. Each entry says what you must ch
 - `App.move_task` moves a row and its subtree to the place you name (`parent`, `after` or `first`, as `App.add_task` reads them), keeping the selection and the scroll, and forgets the person's undo steps that named the moved rows. It is no edit: no undo step is made and `revision` stays.
 - `hostEdit` takes a change of the name, duration, start or limits of a task that has started or finished, and a record that sets `progress`, `actualStart`, `actualFinish` or `remaining`, as one undo step: one Undo takes it back and Redo brings it again. It no longer answers `"hasActuals"`; it still answers `"notAllowed"`, and a host that matched on `"hasActuals"` from `hostEdit` can drop that case.
 - A baseline a host sets, and names, stays on the chart, with its variance columns, when WebGPU fails and the chart restarts on WebGL2, also after the schedule was saved. It was lost after a save, because the restart started again from the `schedule` file, which holds no baseline; the restart now keeps the document, with the file's name.
+- In a box narrower than 630 px (777 px with the default ID column) the list gives way and the chart keeps a third of the width, so a phone shows the bars; the list kept 420 px and the chart none. The divider's narrowest limit follows, and a wider box is unchanged.
 
 ## 0.5.0
 

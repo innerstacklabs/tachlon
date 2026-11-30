@@ -36,15 +36,16 @@ export function installSplit(shell: Shell): Split { // oxlint-disable-line max-l
   };
 
   /** What `--gantt-table-w` means on screen: the table's width less the ID column's and the variance columns' tracks and gaps, which sit outside it. */
-  const idExtra = (): number => {
-    const px = (token: string, fallback: number): number => parseFloat(getComputedStyle(root).getPropertyValue(token)) || fallback;
-    const ids = table.dataset["ids"] === "true" ? px("--gantt-id-col", ID_TRACK_FALLBACK) + 6 : 0;
-    return ids + (table.dataset["variance"] === "true" ? 3 * (px("--gantt-var-col", 52) + 6) : 0);
-  };
+  const px = (token: string, fallback: number): number => parseFloat(getComputedStyle(root).getPropertyValue(token)) || fallback;
+  const idsW = (): number => (table.dataset["ids"] === "true" ? px("--gantt-id-col", ID_TRACK_FALLBACK) + 6 : 0);
+  const idExtra = (): number => idsW() + (table.dataset["variance"] === "true" ? 3 * (px("--gantt-var-col", 52) + 6) : 0);
   const current = (): number => table.getBoundingClientRect().width - idExtra();
   const bounds = (): [number, number] => {
-    const max = root.clientWidth - CANVAS_MIN - idExtra();
-    return [LIST_MIN, Math.max(LIST_MIN, max)];
+    // The same floor as tokens.css: in a narrow box the list keeps two thirds at most, so the canvas keeps a third.
+    // A box with no width (hidden or collapsed) keeps LIST_MIN, so a key pressed there never stores a 0 px list.
+    const w = root.clientWidth;
+    const min = w === 0 ? LIST_MIN : Math.max(0, Math.min(LIST_MIN, (w * 2) / 3 - idsW()));
+    return [min, Math.max(min, w - CANVAS_MIN - idExtra())];
   };
   /** Write the token (empty removes it); the page's own value is read first, so it is not mistaken for ours later. */
   const write = (value: string): void => {

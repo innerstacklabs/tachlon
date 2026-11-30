@@ -73,6 +73,32 @@ test("the drag stops at 420 px and at 320 px of canvas", async ({ g }) => {
   expect(wide.table + wide.canvas, "the host's whole box").toBeCloseTo(1000, 0);
 });
 
+for (const [name, ids, width] of [["without", false, 390], ["with", true, 600]] as const) {
+  test(`in a ${width} px box ${name} the ID column the canvas keeps a third, and a drag to the narrowest does not move it`, async ({ g }) => {
+    await g.open({ n: 2000 });
+    if (ids) {
+      await g.page.setInputFiles("#open-input", { name: "ledger.xer", mimeType: "application/octet-stream", buffer: XER });
+      await g.page.waitForFunction(() => document.getElementById("table")!.dataset["ids"] === "true", undefined, { timeout: 60_000 });
+    }
+    await embed(g, width);
+    const start = await widths(g);
+    expect(start.canvas, "the canvas").toBeCloseTo(width / 3, 0);
+    await drag(g, -900);
+    expect((await widths(g)).canvas, "after a drag left").toBeCloseTo(start.canvas, 0);
+    expect(Number(await g.page.locator("#split").getAttribute("aria-valuemin")), "the narrowest it says").toBeLessThan(LIST_MIN);
+  });
+}
+
+test("a key pressed in a box with no width stores no 0 px list: shown again, the list is 420 px", async ({ g }) => {
+  await g.open({ n: 2000 });
+  await embed(g, 0);
+  await g.page.locator("#split").focus();
+  await g.page.keyboard.press("ArrowLeft");
+  await g.page.evaluate(() => ((document.getElementById("app")!.parentElement as HTMLElement).style.width = "1000px"));
+  await g.nextFrame(2);
+  expect((await widths(g)).table, "the list once the box is shown").toBe(LIST_MIN);
+});
+
 test("a double-click puts the default width back", async ({ g }) => {
   await g.open({ n: 2000 });
   const start = (await widths(g)).table;
