@@ -2,7 +2,7 @@
 <!-- needs: chart -->
 
 <!-- ANCHOR: goal -->
-**Goal:** keep your work in a file you can open again, and write a P6 or MS Project file for someone who needs one. A saved `.gantt` file keeps the schedule, its baseline, the actuals and the data date, but not an MS Project file's deadlines or resource names; an export is for sending, and it leaves some things out.
+**Goal:** keep your work in a file you can open again, and write a P6 or MS Project file for someone who needs one. A saved `.gantt` file keeps the schedule, its baseline, the actuals, the data date and each task's resource names and units, but not an MS Project file's deadlines; an export is for sending, and it leaves some things out.
 <!-- ANCHOR_END: goal -->
 <!-- shot: save-controls | the controls that save and export, and the note that says what was saved -->
 
