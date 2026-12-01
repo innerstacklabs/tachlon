@@ -31,6 +31,10 @@ A host page talks to the component through plain records: tasks, links, calendar
     - `wbsCode`, `physicalPercent`, `mustFinishBy`, `lagCalendar`, `buffer` and `bufferCalendarDays` as the camelCase of the names the code or the issues already use;
     - a calendar named by `key` from a task, the simple calendar form `workDays` with `hoursPerDay`, and an exception as `{ date, working }`;
     - `after`, in changes only, for a task's place under its parent.
+11. **A task's resources are one task field, and an edit sends the whole list** (product owner, 2026-12-01, tl#329). None of this is built at head. A host's `resources` is a custom field today (decision 0022, rule 8.3), and tl329in makes plain data read the list; another shape is refused with its path.
+    - *One list in `set` and `was`.* Each holds the whole list, `[]` for none, each entry `{ name, units }`. A resource has no record of its own, so it needs no key, no handler and no delete rule (decision 0022, section 14). The cost: a host with an assignments table compares two lists. An entry may later carry a host's own `key` beside `name` and `units`: additive, and not built now.
+    - *Names.* A name no task holds yet is allowed, because there is no resource register. A host with a list refuses in `beforeEdit` or with `SaveRefused`.
+    - *The typed form.* One text for the list: `Crew A, Crew B [50%]`, each name, then its units in brackets as a whole percent; a name with no brackets is units 100. Names with a comma are ordinary, so no name stops a field from opening. A name that holds `,` `[` `]` or `"` is written and read in double quotes, a `"` inside is doubled, and one parser serves the table cell and the task dialog; tl329ed builds it. With a comma: `"Carpenter, Journeyman" [50%], Crew B`. With a double quote: `"The ""Big"" Crane"`. A repeated name, more than 64 entries and a name over 100 characters are refused. Today the Resources column shows the names joined with `, `, with no units and no quotes.
 
 ### The schedule (top level)
 
@@ -79,7 +83,7 @@ A host page talks to the component through plain records: tasks, links, calendar
 | `progress` | in, out | number 0 to 100: percent complete, derived from `remaining` once that is set (decision 0008). A task that gives both is refused (A devteam-1-1490 item 3) | `progress` (`read_task` in `items.rs`) |
 | `physicalPercent` | in, out | number 0 to 100 with up to two decimals, stored as given and never derived (gantt#2080) | None at head |
 | `color`, `label` | in, out | `#rrggbb`; text | `color`, `label` |
-| `resources` | in, out | list of a name, or `{ name, units }`: units a whole percent from 1 to 1000 (100 when a name stands alone), at most 64 entries, a name at most 100 characters (gantt#1875) | None: kept for display; an MS Project file gives units 100 |
+| `resources` | in, out | list of `{ name, units }`, `[]` for none; a bare name also reads, as units 100. Units a whole percent from 1 to 1000 (100 when not written), at most 64 entries, a name at most 100 characters, a repeated name refused (gantt#1875; rule 11) | None at head: kept for display, and an MS Project file gives units 100. Plain data does not read `resources` at head and no snapshot writes it; rule 11 says what tl329in changes. The document key is decided in decision 0010 and is not built |
 | `fields` | out, in a create change only | the task as the change writes it: `parent`, `after`, `code`, `wbsCode`, `calendar`, `color`, `label`, `name`, `snet`, `duration`, `actualStart`, `actualFinish`, `remaining` and the eight limits (decision 0019) | None |
 | `lateStart`, `lateFinish` | out | dates, start kind and finish kind. `lateStart` is read through the accessor of decision 0018 | Not stored |
 | `float` | out | duration: total float, may be negative | Not stored |
