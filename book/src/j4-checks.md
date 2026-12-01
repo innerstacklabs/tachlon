@@ -4,7 +4,7 @@
 {{#include ../../packages/gantt/guide/checks.md:goal}}
 
 <figure class="shot">
-<img src="media/j4-checks.webp" alt="The office fit-out sample with the Checks window open over the chart: eleven lines, each with a check's name, its count and one sentence on what it counts, from Missing logic 1 to Execution index 1.00">
+<img src="media/j4-checks.webp" alt="The office fit-out sample with the Checks window open over the chart: each line has a check's name, its count and a note on what it counts, from Missing logic 1 to Invalid dates 0, and more lines continue below the picture">
 <figcaption>The Checks window lists the counts and does not say pass or fail.</figcaption>
 </figure>
 
