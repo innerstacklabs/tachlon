@@ -4,11 +4,18 @@ What changed in each npm release, newest first. Each entry says what you must ch
 
 ## Unreleased
 
+## 0.6.0
+
+Read "Breaking changes" first.
+
 ### Breaking changes
 
 - **A copy of the list (Ctrl+C, `App.list_text`), the CSV and the Excel export, and the printed page, carry a Physical % column after % complete when the file has progress.** The export grows by one column, the last, so a reader that counts columns or takes the last one reads a different cell; a file with no progress exports the same bytes as before. A layout that names `Physical %` applies only to a file with progress.
 - **`progress` beside an `actualStart` that is a date, with no `actualFinish`, now sets the remaining work, as a typed percent does, in `mount`, `update` and `setData`.** It set none, and the cell read 0%. The remaining work is the whole working hours a typed percent leaves (none for `0` or a zero duration, and `0` for `100`, which leaves the task started and not finished), and a finish the task held goes. So the dates of that task and of what follows it can move: send `actualFinish` to finish a task. A snapshot from `toPlain` leaves `progress` out beside a start with no finish, so it mounts again with the same dates.
 - **With `save`, a create or delete of a task on the first calendar, when that calendar has no key, no longer carries `calendar: { calendar: 0 }`; one on any other calendar with no key, and a link whose `lagCalendar` is `{ calendar: n }`, is put back with "this row or link is on calendar n, which has no key; give every calendar a key".** The number meant nothing after a reload. Give every calendar a key, and read a task with no `calendar` as the first; a chart with no `save` is unchanged.
+- **The React, Vue and Angular components no longer start the chart again when `tasks` or `links` change.** They hand the new rows to `chart.setData` and start again only when it refuses them, when a prop is taken away, or when a task differs in `color`, `label`, `end`, `calendar`, `milestone`, `alap` or one of your own members. A host that relied on the restart to reset the selection, the scroll position and the person's undo list mounts the chart again itself (a new `key` on the component in React and Vue, a new instance in Angular).
+- **A schedule document saved with a physical percent complete (`physical_percent` on a task) does not open in 0.4.0, 0.3.1 or 0.3.0, which refuse it as `tasks[n].physical_percent: unknown key`; 0.5.0 opens it.** A host that opens saved `.gantt` files with one of those versions updates it to 0.5.0 or later first.
+- **A schedule document saved with a named baseline or a second baseline (`name` or `others` on its `baseline`) does not open in 0.5.0, 0.4.0, 0.3.1 or 0.3.0, which refuse it as `baseline.name: unknown key` or `baseline.others: unknown key`.** A host that opens saved `.gantt` files with one of those versions updates it to 0.6.0 first; a document with one unnamed baseline is saved as before and opens everywhere.
 
 ### New
 
@@ -22,6 +29,22 @@ What changed in each npm release, newest first. Each entry says what you must ch
 - `hostEdit` takes a change of the name, duration, start or limits of a task that has started or finished, and a record that sets `progress`, `actualStart`, `actualFinish` or `remaining`, as one undo step: one Undo takes it back and Redo brings it again. It no longer answers `"hasActuals"`; it still answers `"notAllowed"`, and a host that matched on `"hasActuals"` from `hostEdit` can drop that case.
 - A baseline a host sets, and names, stays on the chart, with its variance columns, when WebGPU fails and the chart restarts on WebGL2, also after the schedule was saved. It was lost after a save, because the restart started again from the `schedule` file, which holds no baseline; the restart now keeps the document, with the file's name.
 - In a box narrower than 630 px (777 px with the default ID column) the list gives way and the chart keeps a third of the width, so a phone shows the bars; the list kept 420 px and the chart none. The divider's narrowest limit follows, and a wider box is unchanged.
+- `setData` adds a task its rows hold and the chart does not, moves a task the chart holds under another parent or in another place, drops a task its rows lack (with its links and the person's undo steps that name it), and adds, drops and sets the `type` and `lag` of a link (by `key`, else by its two ends), all in place: the selection, the scroll position and the person's undo list stay, and the call is not an edit. It answered `rowsChanged` for each of these. A call a refusal stops part way answers it with the `key` and "Partly applied", keeps what it applied, and the same rows given again apply the rest; an added task takes its `color` and `label`, and a row that Undo brought back is taken in place.
+- `update` and `setData` take `actualStart`, `actualFinish` (a date, or `null` for none) and `remaining` (in the `durationUnit` you mounted with, or `null`) by `key`; `setData` sets each one that differs.
+- An `update` record may carry `hostLateStart`, `hostLateFinish`, `hostFloat`, `hostFreeFloat` and `hostCritical` beside `hostStart` and `hostFinish`: they set nothing, and `differs` names each the chart computes otherwise (`"lateStart"`, `"lateFinish"`, `"float"`, `"freeFloat"`, `"critical"`).
+- The Progress columns hold a fifth cell, Physical %, after % complete, and a person edits it from the cell cursor as the other progress cells.
+- The chart draws a link into a task that a pin holds before its predecessor allows (a link the pin breaks) two pixels wide in the held color, and the Checks dialog counts those links as a fifteenth line.
+- The saved document keeps the names of the baselines, the selected one and the others in the order they were set. The engine's `App.try_hold_baselines` holds several named baselines at once, as no undo step; no `mount` option calls it yet.
+- `openHeadless({ tasks, links, dateForm: "day" })` answers `start`, `finish`, `lateStart` and `lateFinish` in `results()` as `YYYY-MM-DD`, as `mount`'s `dateForm: "day"` writes a change: a start is its day, a finish at `T00:00` is the day before, and any other finish is its own day.
+- The package ships a user guide, one file for each feature, in `dist-lib/guide/` under a license that asks for no attribution, and the package's `describe guide` prints the prompt that turns those files into your own product's documentation (`--json` prints it as data).
+- `doctor` opens the page you give it (`--url`), or a built-in sample, in a browser and says whether the chart drew a task row, and a `DRAW_SKIPPED` finding says it did not look. The last step of `AGENTS.md` runs it, and its step 5 names the branch the assistant made.
+
+### Fixed
+
+- A task with a baseline and an overlay (`setOverlay`) shows both strips at the default 24 px row height: the comparison bar in the upper 2 px of the strip's place and the overlay in the lower 1 px.
+- `doctor` finds `chrome.exe` or `msedge.exe` in its usual folder on Windows.
+- A file that is neither XML nor an XER (text that starts with something other than `<`, or UTF-16 text) is refused with a message that says it is not a schedule, where it read "XML error".
+- `setData` answers a refusal, not a throw, for a link with a lag to a task it deletes. A host's drop of a link a person removed (`App.remove_link_by_key`, `setData`) answers `busy` while a bar or link is dragged, and frees the link's key and forgets the person's undo steps on it, so no Undo brings back a link the host dropped.
 
 ## 0.5.0
 
