@@ -15,7 +15,7 @@ The README's "How it compares" section is this table, and `node scripts/features
 |---|---|---|---|---|---|
 | | **Scheduling** | | | | |
 | 1 | Four link types (FS, SS, FF, SF) with lag or lead | Yes | All | Both | Yes |
-| 2 | Auto-scheduling: dates recomputed from links on every edit | Yes | All | PRO only | Yes |
+| 2 | Auto-scheduling: dates recomputed from the links whenever an edit can move them | Yes | All | PRO only | Yes |
 | 3 | Critical path | Yes | Ent only | PRO only | Yes |
 | 4 | Eight constraint types (ASAP, ALAP, SNET, SNLT, FNET, FNLT, must start on, must finish on) | Yes | Core, Ent | PRO only | Yes |
 | 5 | Working calendars with holidays, and a calendar per task | Yes | Project calendar: All; task calendars: Core, Ent | Whole-chart working time: Both; project, resource and task calendars: PRO only | Project working time only |
