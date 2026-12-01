@@ -73,9 +73,8 @@ fn a_bare_name_reads_and_a_list_over_a_limit_is_refused() {
     let got = &read_list.loaded.resources[0];
     assert_eq!((got[0].units, &*got[1].name, got[1].units), (100, "Bo", 50));
     let long = format!(r#"["{}"]"#, "x".repeat(101));
-    let mut many = String::from("[");
-    (0..65).for_each(|i| many += &format!("\"n{i}\","));
-    many.push_str("\"last\"]");
+    let names: Vec<String> = (0..65).map(|i| format!("\"n{i}\"")).collect();
+    let many = format!("[{}]", names.join(","));
     for (list, at) in [
         (r#"[{"name":""}]"#, "[0].name"),
         (&long, "[0].name"),
