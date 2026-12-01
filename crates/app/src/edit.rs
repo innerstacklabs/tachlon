@@ -17,9 +17,12 @@ mod percent;
 mod physical;
 mod predecessors;
 mod progress;
+mod resources;
 pub mod start;
 
-use crate::{Session, baseline::Baseline, meta::TaskMeta, reparent::Siblings, structure::Place};
+use crate::{
+    Assigned, Session, baseline::Baseline, meta::TaskMeta, reparent::Siblings, structure::Place,
+};
 pub use duration::{
     DurationError, day_minutes, format_duration, format_float_days, parse_duration,
     parse_duration_cell,
@@ -114,6 +117,12 @@ pub enum Edit {
     /// decision 0008 item 1a). It is metadata: no date moves and nothing recomputes. Refused for a
     /// summary. Inverse: `SetPhysical` with the value it replaced.
     SetPhysical { task: TaskId, physical: Option<u16> },
+    /// Replace a task's whole resource list: no date moves and nothing recomputes. Refused for a
+    /// summary and for a list over the limits of decision 0017. Inverse: the list it replaced.
+    SetResources {
+        task: TaskId,
+        resources: Vec<Assigned>,
+    },
 }
 
 impl Session {
@@ -255,6 +264,7 @@ impl Session {
             } => self.run_set_progress(task, actual_start, actual_finish, remaining),
             Edit::SetLimit { task, limit } => self.run_set_limit(task, limit),
             Edit::SetPhysical { task, physical } => self.run_set_physical(task, physical),
+            Edit::SetResources { task, resources } => self.run_set_resources(task, resources),
             Edit::Rename { task, name } => {
                 if self.schedule.is_deleted(task) {
                     return Err(ScheduleError::UnknownTask(task).into());

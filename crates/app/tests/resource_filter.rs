@@ -23,7 +23,7 @@ const PROJECT: &str = "<Project xmlns=\"http://schemas.microsoft.com/project\">\
 <Assignment><TaskUID>5</TaskUID><ResourceUID>2</ResourceUID></Assignment></Assignments></Project>";
 
 /// A session over the file as `App::create` builds it, outline and resources included.
-fn open() -> Session {
+pub fn open() -> Session {
     let l = load_bytes(PROJECT.as_bytes(), &ProjectSelection::Unspecified, &clock).expect("loads");
     let timeline = Timeline::new(l.order, 1200.0, 600.0, 1.0);
     Session::new(l.schedule, l.solution, timeline, l.meta, clock)
@@ -34,7 +34,7 @@ fn open() -> Session {
 }
 
 /// The listed task ids, in id order.
-fn listed(s: &Session) -> Vec<u32> {
+pub fn listed(s: &Session) -> Vec<u32> {
     let mut ids = s.timeline().order().to_vec();
     ids.sort_unstable();
     ids

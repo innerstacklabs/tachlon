@@ -120,6 +120,10 @@ pub enum EditError {
     BadPercent,
     /// Text for a physical percent complete is not a number from 0 to 100 with up to two decimals.
     BadPhysical,
+    /// Text for resources is no list of names with units, or the list is over a limit.
+    BadResources,
+    /// A summary takes no resources of its own: assign them to its sub-tasks.
+    ResourcesOnSummary { name: String },
     /// A summary takes no progress of its own: record it on its sub-tasks.
     ProgressOnSummary { name: String },
     /// Delete deletes one row, and a range of several is selected.
@@ -161,6 +165,7 @@ impl EditError {
                 | Self::UnknownLink(_)
                 | Self::HasActuals
                 | Self::ProgressOnSummary { .. }
+                | Self::ResourcesOnSummary { .. }
                 | Self::NoBaseline
         )
     }
@@ -211,6 +216,8 @@ impl EditError {
             Self::HasActuals => "hasActuals",
             Self::BadPercent => "badPercent",
             Self::BadPhysical => "badPhysical",
+            Self::BadResources => "badResources",
+            Self::ResourcesOnSummary { .. } => "resourcesOnSummary",
             Self::ProgressOnSummary { .. } => "progressOnSummary",
             Self::SeveralRows => "severalRows",
             Self::ReadOnly => "readOnly",
@@ -267,6 +274,8 @@ impl Worded for EditError {
             Self::BadDate => plain(&BAD_DATE),
             Self::BadPercent => plain(&BAD_PERCENT),
             Self::BadPhysical => plain(&crate::texts::BAD_PHYSICAL),
+            Self::BadResources => plain(&crate::texts::BAD_RESOURCES),
+            Self::ResourcesOnSummary { name } => named(&crate::texts::RESOURCES_ON_SUMMARY, name),
             Self::Duration(error) => error.text(texts),
             Self::FinishBeforeStart => plain(&FINISH_BEFORE_START),
             Self::ActualAfterDataDate => plain(&ACTUAL_AFTER_DATA_DATE),

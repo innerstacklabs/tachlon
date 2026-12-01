@@ -26,10 +26,11 @@ enum Item {
     Links,
     Progress,
     Baseline,
+    Resources,
 }
 
 /// Each item once: its place in the profile, and the words a refusal names it with.
-const TABLE: [(Item, &str, &str); 11] = [
+const TABLE: [(Item, &str, &str); 12] = [
     (Item::BarMove, "gestures.barMove", "moving a bar"),
     (Item::Resize, "gestures.resize", "resizing a bar"),
     (Item::Link, "gestures.link", "drawing a link"),
@@ -49,6 +50,7 @@ const TABLE: [(Item, &str, &str); 11] = [
         "changing progress and the data date",
     ),
     (Item::Baseline, "editable.baseline", "changing the baseline"),
+    (Item::Resources, "editable.resources", "changing resources"),
 ];
 
 /// The sentence for the refusal that names `what`, one of the words in [`TABLE`].
@@ -64,6 +66,7 @@ pub(crate) fn not_allowed(what: &str) -> &'static Text {
         "changing dates and durations" => &t::NOT_ALLOWED_DATES,
         "changing links" => &t::NOT_ALLOWED_LINKS,
         "changing progress and the data date" => &t::NOT_ALLOWED_PROGRESS,
+        "changing resources" => &t::NOT_ALLOWED_RESOURCES,
         _ => &t::NOT_ALLOWED_BASELINE,
     }
 }
@@ -131,6 +134,7 @@ fn group(edit: &Edit) -> Item {
             Item::Progress
         }
         Edit::SetBaseline { .. } | Edit::ClearBaseline => Item::Baseline,
+        Edit::SetResources { .. } => Item::Resources,
     }
 }
 

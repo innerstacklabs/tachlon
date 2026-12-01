@@ -161,6 +161,7 @@ impl Session {
             Edit::SetProgress { task, .. } => ("setProgress", vec![*task]),
             Edit::SetLimit { task, .. } => ("setLimit", vec![*task]),
             Edit::SetPhysical { task, .. } => ("setPhysical", vec![*task]),
+            Edit::SetResources { task, .. } => ("setResources", vec![*task]),
             Edit::Delete { task } => ("delete", vec![*task]),
             Edit::Restore { task, .. } => ("restore", vec![*task]),
             Edit::Reparent { task, .. } => ("reparent", vec![*task]),
@@ -190,6 +191,7 @@ impl Session {
             | Edit::SetProgress { .. }
             | Edit::SetLimit { .. }
             | Edit::SetPhysical { .. }
+            | Edit::SetResources { .. }
             | Edit::Reparent { .. } => &["updateTask"],
             Edit::Delete { task } if linked(*task) => &["deleteTask", "deleteLink"],
             Edit::Delete { .. } => &["deleteTask"],
