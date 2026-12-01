@@ -4,7 +4,7 @@
 {{#include ../../packages/gantt/guide/save.md:goal}}
 
 <figure class="shot">
-<img src="media/j9-save.webp" alt="The Open… menu open over the office fit-out sample: the samples, then Save with the note Downloads a .gantt file, Export the list as CSV, Save image (PNG) and Print...">
+<img src="media/j9-save.webp" alt="The Open… menu open over the office fit-out sample: the samples, then Save with the note Downloads a .gantt file, Export the list as CSV, Export the list as Excel and Copy the list, with more items below the picture">
 <figcaption>Save is in the Open… menu; the download button beside it exports a P6 or MS Project file.</figcaption>
 </figure>
 

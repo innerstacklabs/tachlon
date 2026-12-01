@@ -4,7 +4,7 @@
 {{#include ../../packages/gantt/guide/progress.md:goal}}
 
 <figure class="shot">
-<img src="media/j8-progress.webp" alt="A P6 office fit-out file five weeks in: the task list shows the % complete, Actual start and Actual finish cells filled in, and the chart has a dashed Data date line with finished tasks to its left and the critical path in red to its right">
+<img src="media/j8-progress.webp" alt="A P6 office fit-out file five weeks in: the task list shows the % complete, Physical % and Actual start cells filled in, and the chart has a dashed Data date line with finished tasks to its left and the critical path in red to its right">
 <figcaption>A schedule with progress: the actuals sit in the task list and the data date is a line on the chart.</figcaption>
 </figure>
 
