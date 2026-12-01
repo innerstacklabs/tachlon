@@ -86,8 +86,7 @@ bar.addEventListener("click", (e) => {
   } else if (t === themeButton) {
     theme = theme === "light" ? "dark" : "light";
     themeButton.setAttribute("aria-pressed", String(theme === "dark"));
-    const current = tools.find((x) => x.dataset.load && x.getAttribute("aria-pressed") === "true");
-    show(current ? current.dataset.load : "fitout");
+    stage.querySelector(".gantt").dataset.theme = theme;
   }
 });
 
