@@ -1,0 +1,9 @@
+{
+  "machine": "Dell laptop, NVIDIA RTX A2000",
+  "date": "2026-12-01",
+  "build": "0.6.0 (the code of 56706d13)",
+  "backend": "WebGL2",
+  "fps": "58.1 to 60.0 on the app pages before the takes",
+  "voice": "AI (text to speech)",
+  "note": "Recorded with headless Chromium on hardware WebGL2, not WebGPU; cut, never sped up. No measured speed figure is stated."
+}
