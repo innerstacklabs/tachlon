@@ -14,7 +14,7 @@
 use crate::common;
 
 use app::{
-    Place, Session, Siblings,
+    Assigned, Place, Session, Siblings,
     edit::Edit,
     meta::TaskMeta,
     outline::{Outline, OutlineError, demo_layout},
@@ -237,6 +237,13 @@ fn no_edit_changes_the_lengths_the_rollup_compares() {
             task: leaf,
             physical: Some(5000),
         },
+        Edit::SetResources {
+            task: leaf,
+            resources: vec![Assigned {
+                name: "Crew A".into(),
+                units: 50,
+            }],
+        },
     ];
     for edit in edits {
         let kind = match &edit {
@@ -257,6 +264,7 @@ fn no_edit_changes_the_lengths_the_rollup_compares() {
             Edit::SetProgress { .. } => "SetProgress",
             Edit::SetLimit { .. } => "SetLimit",
             Edit::SetPhysical { .. } => "SetPhysical",
+            Edit::SetResources { .. } => "SetResources",
         };
         session.edit(edit).expect("edit applies");
         assert_lengths_agree(&session, kind);

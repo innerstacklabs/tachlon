@@ -12,6 +12,7 @@ use crate::{
     edit::{Edit, day_minutes, percent_number},
     json::quote,
     reparent::Siblings,
+    resources::resources_json,
     structure::Place,
 };
 use engine::{Instant, Limit, LinkType, Milestone, Minutes, Pin, TaskId};
@@ -249,6 +250,9 @@ impl Session {
             Edit::SetPhysical { task, physical } => {
                 vec![(*task, "physicalPercent", physical_json(*physical))]
             }
+            Edit::SetResources { task, resources } => {
+                vec![(*task, "resources", resources_json(resources))]
+            }
             _ => Vec::new(),
         }
     }
@@ -290,6 +294,7 @@ impl Session {
             "actualFinish" => self.date(t.actual_finish),
             "remaining" => self.days(task, t.remaining),
             "physicalPercent" => physical_json(self.meta[task.0 as usize].physical),
+            "resources" => resources_json(self.resources(task)),
             _ => self.limit_field(&t.limit, field),
         }
     }

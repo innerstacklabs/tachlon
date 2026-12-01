@@ -28,6 +28,7 @@ impl Step {
             | Edit::SetProgress { task, .. }
             | Edit::SetLimit { task, .. }
             | Edit::SetPhysical { task, .. }
+            | Edit::SetResources { task, .. }
             | Edit::Delete { task } => *task == row,
             Edit::Restore { task, place } => *task == row || at(place),
             Edit::Reparent {
@@ -58,7 +59,8 @@ impl Step {
         match &self.edit {
             Edit::Delete { task }
             | Edit::SetProgress { task, .. }
-            | Edit::SetPhysical { task, .. } => Some(*task) == parent,
+            | Edit::SetPhysical { task, .. }
+            | Edit::SetResources { task, .. } => Some(*task) == parent,
             Edit::Restore { task: row, .. } => schedule
                 .task_links(*row)
                 .any(|(_, d)| Some(d.pred) == parent || Some(d.succ) == parent),

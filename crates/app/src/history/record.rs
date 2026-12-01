@@ -2,7 +2,7 @@
 //! decision 0017, and a reference to another task.
 
 use super::changes::LIMIT_FIELDS;
-use crate::{Session, json::quote, structure::Place};
+use crate::{Session, json::quote, resources::resources_json, structure::Place};
 use engine::TaskId;
 
 impl Session {
@@ -62,6 +62,9 @@ impl Session {
         ];
         for field in own.iter().chain(&LIMIT_FIELDS) {
             fields.push(format!(r#""{field}":{}"#, self.value_now(task, field)));
+        }
+        if let list @ [_, ..] = self.resources(task) {
+            fields.push(format!(r#""resources":{}"#, resources_json(list)));
         }
         format!("{{{}}}", fields.join(","))
     }

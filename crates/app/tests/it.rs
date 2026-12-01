@@ -178,6 +178,7 @@ mod reopen;
 mod reparent;
 mod resource_filter;
 mod resources_card;
+mod resources_edit;
 mod results;
 mod reveal;
 mod rollback;

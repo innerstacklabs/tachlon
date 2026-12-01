@@ -1,8 +1,8 @@
-//! The resource names of each task (gs#703), kept for display only. A side table beside
-//! [`TaskMeta`](crate::meta::TaskMeta), indexed by task id: no date, float or link depends on it,
-//! and no edit, undo or redo changes it. A task added after the open has none.
+//! The resources of each task (gs#703). A side table beside [`TaskMeta`](crate::meta::TaskMeta),
+//! indexed by task id: no date, float or link depends on it, and only `Edit::SetResources` (and its
+//! undo and redo) changes it. A task added after the open has none.
 
-use crate::Session;
+use crate::{Session, json::quote};
 use engine::TaskId;
 
 /// A resource on a task: its name and its units, a whole percent from 1 to 1000 (gantt#1875).
@@ -10,6 +10,12 @@ use engine::TaskId;
 pub struct Assigned {
     pub name: String,
     pub units: u16,
+}
+
+/// A list as a host and a document read it: `[{"name":"Crew A","units":50}]`.
+pub(crate) fn resources_json(list: &[Assigned]) -> String {
+    let entry = |a: &Assigned| format!(r#"{{"name":{},"units":{}}}"#, quote(&a.name), a.units);
+    format!("[{}]", list.iter().map(entry).collect::<Vec<_>>().join(","))
 }
 
 /// The units of every resource an MS Project file gives a task today.
@@ -78,7 +84,7 @@ pub(crate) fn fit_resources(lists: Vec<Vec<Assigned>>) -> (Vec<Vec<Assigned>>, V
 }
 
 impl Session {
-    /// Keep the resources of each task, as `Loaded::resources`. Display only.
+    /// Keep the resources of each task, as `Loaded::resources`.
     pub fn with_assignments(mut self, resources: Vec<Vec<Assigned>>) -> Session {
         self.resources = resources;
         self
@@ -89,7 +95,7 @@ impl Session {
         self.with_assignments(names.into_iter().map(full_units).collect())
     }
 
-    /// What the file gave `task`'s resources, in its order; empty when it gave none or the task is new.
+    /// `task`'s resources, in their order; empty when it has none or is new.
     pub fn resources(&self, task: TaskId) -> &[Assigned] {
         self.resources
             .get(task.0 as usize)

@@ -41,7 +41,8 @@ fn assert_round_trip(edit: &Edit) {
         | Edit::ClearBaseline
         | Edit::SetDataDate { .. }
         | Edit::SetLimit { .. }
-        | Edit::SetPhysical { .. } => unreachable!("not a one-value round trip"),
+        | Edit::SetPhysical { .. }
+        | Edit::SetResources { .. } => unreachable!("not a one-value round trip"),
     }
 
     let redo = session.apply(inverse).expect("the inverse applies");

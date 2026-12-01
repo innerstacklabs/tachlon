@@ -122,7 +122,7 @@ pub struct Session {
     pub(crate) broken: crate::checks::broken::Memo,
     /// The MS Project deadline per task id, display only (`with_deadlines`); `reopen` starts empty.
     pub(crate) deadlines: Vec<Option<engine::Instant>>,
-    /// The resource names per task id, display only (`with_resources`); `reopen` starts empty.
+    /// The resources per task id (`with_assignments`, `Edit::SetResources`); `reopen` starts empty.
     pub(crate) resources: Vec<Vec<crate::Assigned>>,
     /// The month names the app's date labels use (`set_locale`); `reopen` carries them on.
     pub(crate) names: timeline::names::Names,

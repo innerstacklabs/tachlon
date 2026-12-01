@@ -46,6 +46,8 @@ texts! {
     BAD_DATE "badDate" "Write the date as YYYY-MM-DD.";
     BAD_PERCENT "badPercent" "Write the percent complete as a whole number from 0 to 100, such as 75 or 75%.";
     BAD_PHYSICAL "badPhysical" "Write the physical percent complete as a number from 0 to 100 with up to two decimals, such as 50 or 12.5%.";
+    BAD_RESOURCES "badResources" "Write the resources as names with commas between, each with its units in brackets if not 100%, such as Crew A, Crew B [50%]. Put a name with a comma, bracket or quote in double quotes. Use a name once, at most 64 names of 100 characters, units from 1 to 1000.";
+    RESOURCES_ON_SUMMARY "resourcesOnSummary" "\"{name}\" is a summary. Assign resources to its sub-tasks instead.";
     FINISH_BEFORE_START "finishBeforeStart" "The actual finish is before the actual start.";
     ACTUAL_AFTER_DATA_DATE "actualAfterDataDate" "An actual date cannot be after the data date. Move the data date first, or write a date on or before it.";
     HAS_ACTUALS "hasActuals" "This task has an actual start or finish, so it cannot be dragged. Clear its actual dates first.";
@@ -77,6 +79,7 @@ texts! {
     NOT_ALLOWED_LINKS "notAllowedLinks" "Changing links is not allowed.";
     NOT_ALLOWED_PROGRESS "notAllowedProgress" "Changing progress and the data date is not allowed.";
     NOT_ALLOWED_BASELINE "notAllowedBaseline" "Changing the baseline is not allowed.";
+    NOT_ALLOWED_RESOURCES "notAllowedResources" "Changing resources is not allowed.";
     NOT_STORED "notStored" "Saving allows {what}.";
     CONFORM_LIMITS_ONE "conformLimitsOne" "{count} task had a second date limit, which this host does not store; the later one was dropped";
     CONFORM_LIMITS_MANY "conformLimitsMany" "{count} tasks had a second date limit, which this host does not store; the later ones were dropped";
