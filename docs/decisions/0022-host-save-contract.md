@@ -462,7 +462,11 @@ The study's R8 (asking `beforeEdit` again at a drag's release) is dropped (rule 
 
 ### 14. Not in this record
 
-- **Resources and assignments** in host data. A task keeps its display-only `resources` list (decision 0017).
+- **A resource as its own record, and assignments between records.** A task's resources are a task field (product owner, 2026-12-01, tl#329; decision 0017, rule 11), so they are in this record as one member of a task's `set` and `was`. None of this is built at head; tl329ed builds the edit, the capability and the summary refusal.
+  - *No new handler.* A task's resources go through `createTask` and `updateTask`. A record of their own would need a key, three more handlers and a delete rule.
+  - *The capability.* `editable.resources: false`, in the profile of rule 8.2, turns off editing the list. It is on unless `false`, as every `editable` member is; `HostCapabilities` has no such member at head.
+  - *Summary tasks.* An edit of a summary task's resources is refused, as an edit of its physical percent is.
+  - *Through the save path.* A list passes in `set` and `was` as `constraint`, an object, does (rule 9.5). `argsOf` in `save-handlers.ts` and `write` in `save-queue.ts` change a member only when it names a row (a key in `parent`, `after`, `from` or `to`; a `{ ref }`; a `{ task: n }`; a `{ calendar: n }`), and a list is none of those.
 - **Column configuration:** which columns, their order and width, cell renderers, and columns for custom fields.
 - **Nested, computed and converted fields in the field map,** and ids that are numbers (rule 8.4).
 - **Any transport but the convention.** The chart calls `fetch` only for `src` and a `save` string (section 10). Other routes, a change-set endpoint, GraphQL or a socket are the host's handlers or `save` function.
@@ -487,7 +491,7 @@ The study's R8 (asking `beforeEdit` again at a drag's release) is dropped (rule 
 The adversarial read that proposed handlers first also gave the case against them. All three stand.
 
 1. **The classification is implicit.** The status policy is in the chart, so a reader of the host's code sees no retry logic, and a library that puts `status` on an error for another reason is misread (rule 3.5). It also catches only a refusal read as a failure, which costs repeats and no data. A client that reports an error by resolving is read as saved, and a console warning is the only guard (rule 3.1).
-2. **Three ways in, with two repeat models.** The handlers form resumes at the failed change and the function form repeats the whole change set (rule 3.12), so both are documented and tested (rule 11.1). The handler names grow with each record kind the chart learns (resources and assignments, section 14), and a forgotten handler turns edits off, with a warning at mount.
+2. **Three ways in, with two repeat models.** The handlers form resumes at the failed change and the function form repeats the whole change set (rule 3.12), so both are documented and tested (rule 11.1). The handler names grow with each record kind the chart learns, and a forgotten handler turns edits off, with a warning at mount; a task's resources are a task field and add no handler (section 14).
 3. **The reference host gains least.** It owns its undo with a stack that runs each command itself, which needs the commit boundary that handlers do not give, so it stays on the function form (section 14). On the adversarial read's paper count, the cleaned function form takes its integration module from 155 lines to 148, and handlers would reach 132 only with the event and exports left out of this record. The first form is chosen for hosts not yet met, by judgment, over the one host measured.
 
 ## What could not be verified
