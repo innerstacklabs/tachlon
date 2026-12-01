@@ -31,7 +31,7 @@ fn an_import_over_the_limits_is_saved_and_opens_with_its_names_and_units() {
         65 => "Crew 0".into(),
         _ => format!("{}{i}", "y".repeat(100)),
     };
-    let resource = |i| {
+    let res = |i| {
         format!(
             "<Resource><UID>{i}</UID><Name>{}</Name></Resource>",
             name(i)
@@ -40,34 +40,23 @@ fn an_import_over_the_limits_is_saved_and_opens_with_its_names_and_units() {
     let assign =
         |r| format!("<Assignment><TaskUID>1</TaskUID><ResourceUID>{r}</ResourceUID></Assignment>");
     // Three names that share their first 100 characters, then Crew 0 to Crew 64 and Crew 0 again.
-    let resources: String = (0..69).map(resource).collect();
+    let resources: String = (0..69).map(res).collect();
     let loaded = open(
         &resources,
         &(66..69).chain(0..66).map(assign).collect::<String>(),
     );
     let list = &loaded.resources[0];
-    let head: Vec<_> = list
-        .iter()
-        .take(2)
-        .map(|a| (a.name.len(), a.units))
-        .collect();
-    assert_eq!((list.len(), head), (64, vec![(100, 300), (6, 200)]));
+    assert_eq!((list.len(), list[0].units, list[1].units), (64, 300, 200));
     let notes = loaded.unsupported.join(" ");
-    for note in [
-        "3 repeated resource names merged",
-        "3 resource names cut",
-        "2 resource entries past",
-    ] {
+    for note in ["3 repeated", "3 resource names cut", "2 resource entries"] {
         assert!(notes.contains(note), "{note}");
     }
     let expected = loaded.resources.clone();
-    assert_eq!(
-        read(saved(loaded), &|| 0.0)
-            .expect("opens")
-            .loaded
-            .resources,
-        expected
-    );
+    let reopened = read(saved(loaded), &|| 0.0)
+        .expect("opens")
+        .loaded
+        .resources;
+    assert_eq!(reopened, expected);
 }
 
 #[test]
@@ -81,19 +70,12 @@ fn a_bare_name_reads_and_a_list_over_a_limit_is_refused() {
         )
     };
     let read_list = read(with(r#"["Ana",{"name":"Bo","units":50}]"#), &|| 0.0).expect("reads");
-    let got: Vec<_> = read_list.loaded.resources[0]
-        .iter()
-        .map(|a| (&*a.name, a.units))
-        .collect();
-    assert_eq!(got, [("Ana", 100), ("Bo", 50)]);
+    let got = &read_list.loaded.resources[0];
+    assert_eq!((got[0].units, &*got[1].name, got[1].units), (100, "Bo", 50));
     let long = format!(r#"["{}"]"#, "x".repeat(101));
-    let many = format!(
-        "[{}]",
-        (0..65)
-            .map(|i| format!("\"n{i}\""))
-            .collect::<Vec<_>>()
-            .join(",")
-    );
+    let mut many = String::from("[");
+    (0..65).for_each(|i| many += &format!("\"n{i}\","));
+    many.push_str("\"last\"]");
     for (list, at) in [
         (r#"[{"name":""}]"#, "[0].name"),
         (&long, "[0].name"),

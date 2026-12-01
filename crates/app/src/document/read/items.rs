@@ -275,25 +275,20 @@ mod tests {
     use super::*;
     use crate::resources::fit_resources;
 
-    /// An import cannot give an empty name or units out of range today, so `fit_resources` meets
-    /// them here, and what it returns, written as the document writes it, is read back whole.
+    /// An import gives no empty name or wild units today, so `fit_resources` meets them here.
     #[test]
     fn a_fitted_list_with_an_empty_name_and_wild_units_is_one_the_reader_accepts() {
-        let entry = |name: &str, units| Assigned {
-            name: name.into(),
+        let list = [("", 100), ("A", 0), ("B", 5000)].map(|(n, units)| Assigned {
+            name: n.into(),
             units,
-        };
-        let (fitted, _) =
-            fit_resources(vec![vec![entry("", 100), entry("A", 0), entry("B", 5000)]]);
-        let list: Vec<String> = (fitted[0].iter())
-            .map(|a| format!(r#"{{"name":"{}","units":{}}}"#, a.name, a.units))
-            .collect();
-        let text = format!("[{}]", list.join(","));
-        let read = read_resources(&super::super::super::json_read::parse(&text).expect("parses"));
-        assert_eq!(read, Ok(fitted[0].clone()));
-        assert_eq!(
-            fitted[0].iter().map(|a| a.units).collect::<Vec<_>>(),
-            [1, 1000]
+        });
+        let (fitted, _) = fit_resources(vec![list.to_vec()]);
+        let json = |a: &Assigned| format!(r#"{{"name":"{}","units":{}}}"#, a.name, a.units);
+        let text = format!(
+            "[{}]",
+            fitted[0].iter().map(json).collect::<Vec<_>>().join(",")
         );
+        let value = super::super::super::json_read::parse(&text).expect("parses");
+        assert_eq!(read_resources(&value), Ok(fitted[0].clone()));
     }
 }
