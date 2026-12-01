@@ -10,6 +10,7 @@ use super::super::json_read::{Member, Value};
 use super::floor::{Saved, install, read_floor};
 use super::items::{add_link, build_calendar, lag_calendar, read_task};
 use super::{DocumentError, Field, invalid};
+use crate::Assigned;
 use crate::host::{Keys, Kind};
 use crate::meta::TaskMeta;
 use engine::Schedule;
@@ -32,6 +33,7 @@ pub(super) struct Build {
     pub(super) schedule: Schedule,
     pub(super) meta: Vec<TaskMeta>,
     pub(super) progress: Vec<u8>,
+    pub(super) resources: Vec<Vec<Assigned>>,
     pub(super) keys: Keys,
     floors: Vec<Saved>,
     /// The length of the text, in bytes.
@@ -55,6 +57,7 @@ impl Build {
             schedule: Schedule::new(),
             meta: Vec::new(),
             progress: Vec::new(),
+            resources: Vec::new(),
             keys: Keys::default(),
             floors: Vec::new(),
             len,
@@ -99,6 +102,7 @@ impl Build {
         self.schedule.reserve_tasks(rest);
         let _ = self.meta.try_reserve_exact(rest);
         let _ = self.progress.try_reserve_exact(rest);
+        let _ = self.resources.try_reserve_exact(rest);
         let _ = self.floors.try_reserve_exact(rest);
     }
 
@@ -180,13 +184,14 @@ impl Build {
 
     fn task(&mut self, i: usize, item: &Value) -> Result<(), DocumentError> {
         let at = |e: String| invalid(within(&format!("tasks[{i}]"), &e));
-        let (task, task_meta, percent) = read_task(item).map_err(at)?;
+        let (task, task_meta, percent, resources) = read_task(item).map_err(at)?;
         self.schedule
             .add_task(task)
             .map_err(|e| invalid(format!("tasks[{i}]: {e}")))?;
         self.take_key(Kind::Task, i, task_meta.key.as_deref())?;
         self.meta.push(task_meta);
         self.progress.push(percent);
+        self.resources.push(resources);
         self.floors.push(read_floor(item).map_err(at)?);
         Ok(())
     }
@@ -231,6 +236,7 @@ impl Build {
         self.schedule.shrink_tasks();
         self.meta.shrink_to_fit();
         self.progress.shrink_to_fit();
+        self.resources.shrink_to_fit();
         self.floors = Vec::new();
         Ok(())
     }

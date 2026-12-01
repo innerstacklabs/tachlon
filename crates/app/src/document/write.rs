@@ -131,6 +131,18 @@ pub fn write(session: &Session, extras: &Extras<'_>) -> String {
         if let Some(physical) = meta.physical {
             let _ = write!(out, ",\"physical_percent\":{physical}");
         }
+        let entry =
+            |a: &crate::Assigned| format!("{{\"name\":{},\"units\":{}}}", quote(&a.name), a.units);
+        match session.resources(old) {
+            [] => {}
+            list => {
+                let _ = write!(
+                    out,
+                    ",\"resources\":[{}]",
+                    list.iter().map(entry).collect::<Vec<_>>().join(",")
+                );
+            }
+        }
         out.push('}');
     }
 

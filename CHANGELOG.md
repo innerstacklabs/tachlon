@@ -4,6 +4,10 @@ What changed in each npm release, newest first. Each entry says what you must ch
 
 ## Unreleased
 
+### Breaking changes
+
+- **A schedule document saved with a task's resources (`resources` on a task) does not open in 0.6.0 or earlier, which refuse it as `tasks[n].resources: unknown key`.** A host that opens saved `.gantt` files with one of those versions updates it first; a document with no resource is saved as before and opens everywhere.
+
 ## 0.6.0
 
 Read "Breaking changes" first.
