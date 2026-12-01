@@ -12,6 +12,7 @@ test("a_header_with_no_menu_button_keeps_its_links_below_900px", () => {
   expect(hides.length, "the dropdown rule is in the 900 px block").toBeGreaterThan(0);
   for (const r of hides) expect(r.sel, "it hides links only where a button opens them").toContain(":has(.nav-toggle)");
   expect(rules.some((r) => r.sel.includes(":not(:has(.nav-toggle)) .nav-links")), "a header with no button lays its links out").toBe(true);
+  expect(rules.some((r) => r.sel === ".nav:not(:has(.nav-toggle))" && r.body.includes("position: static")), "its taller header scrolls away, not sticks").toBe(true);
   for (const page of ["features.html", "how-it-works.html", "404.html"]) expect(site(page), `${page} has no menu button`).not.toContain("nav-toggle");
   expect(site("index.html"), "the home page keeps its button").toContain('class="nav-toggle"');
 });

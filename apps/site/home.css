@@ -79,6 +79,7 @@ code { font-family: var(--mono); font-size: .88em; background: var(--accent-soft
   .nav-cta { margin-left: auto; }
   .nav:has(.nav-toggle) .nav-links { display: none; position: absolute; top: 64px; left: 0; right: 0; margin: 0; padding: 12px 20px 20px; background: #fff; border-bottom: 1px solid var(--rule); box-shadow: var(--shadow); flex-direction: column; align-items: stretch; }
   .nav.open .nav-links { display: flex; }
+  .nav:not(:has(.nav-toggle)) { position: static; }
   .nav:not(:has(.nav-toggle)) .wrap { height: auto; flex-wrap: wrap; padding-block: 12px 8px; }
   .nav:not(:has(.nav-toggle)) .nav-links { order: 3; flex: 1 0 100%; flex-wrap: wrap; margin: 0; }
   .menu { position: static; box-shadow: none; border: 0; padding: 0 0 0 12px; }
