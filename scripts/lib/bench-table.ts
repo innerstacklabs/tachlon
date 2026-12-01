@@ -11,7 +11,7 @@ export interface Versions { machine: { model: string }; ours: { release: string;
 // [row heading, tasks, the key in the results file]. A time shows in seconds to two decimals, memory in MB; the drag (dragP95Ms) is in the notes.
 const ROWS: [string, number, string][] = [
   ["Open 50,000 tasks", 50000, "loadMedianMs"],
-  ["Scroll 50,000 tasks, slowest frame", 50000, "scrollMaxMs"],
+  ["Scroll 50,000 tasks, longest frame over the runs", 50000, "scrollMaxMs"],
   ["Open 10,000 tasks", 10000, "loadMedianMs"],
   ["Whole-browser memory at 50,000 tasks", 50000, "memoryFootprintMB"],
 ];
