@@ -462,9 +462,9 @@ The study's R8 (asking `beforeEdit` again at a drag's release) is dropped (rule 
 
 ### 14. Not in this record
 
-- **A resource as its own record, and assignments between records.** A task's resources are a task field (product owner, 2026-12-01, tl#329; decision 0017, rule 11), so they are in this record as one member of a task's `set` and `was`. None of this is built at head.
+- **A resource as its own record, and assignments between records.** A task's resources are a task field (product owner, 2026-12-01, tl#329; decision 0017, rule 11), so they are in this record as one member of a task's `set` and `was`. None of this is built at head; tl329ed builds the edit, the capability and the summary refusal.
   - *No new handler.* A task's resources go through `createTask` and `updateTask`. A record of their own would need a key, three more handlers and a delete rule.
-  - *The capability.* `editable.resources`, in the profile of rule 8.2, turns off editing the list. It is on unless `false`, as every `editable` member is; `HostCapabilities` has no such member at head.
+  - *The capability.* `editable.resources: false`, in the profile of rule 8.2, turns off editing the list. It is on unless `false`, as every `editable` member is; `HostCapabilities` has no such member at head.
   - *Summary tasks.* An edit of a summary task's resources is refused, as an edit of its physical percent is.
   - *Through the save path.* A list passes in `set` and `was` as `constraint`, an object, does (rule 9.5). `argsOf` in `save-handlers.ts` and `write` in `save-queue.ts` change a member only when it names a row (a key in `parent`, `after`, `from` or `to`; a `{ ref }`; a `{ task: n }`; a `{ calendar: n }`), and a list is none of those.
 - **Column configuration:** which columns, their order and width, cell renderers, and columns for custom fields.
