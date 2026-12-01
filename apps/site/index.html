@@ -250,7 +250,7 @@ const chart = await mount(el, { tasks, links });</pre>
         <div>
           <p class="kicker">Scheduling</p>
           <h2>Critical path and scheduling, built in</h2>
-          <p class="intro">Tachlon calculates the schedule as it opens it, and again on every edit. Critical tasks draw in red.</p>
+          <p class="intro">Tachlon calculates the schedule as it opens it, and again whenever an edit can move its dates. Critical tasks draw in red.</p>
           <ul> <li>Filter to Critical only, the longest path, the driving path or a Lookahead window.</li> <li>Links are finish-to-start, start-to-start, finish-to-finish or start-to-finish, with lag.</li> <li>Set a baseline and a data date, and see which tasks slipped.</li> <li>Edit from the keyboard: insert rows, change durations, indent, add links. Undo takes back any of it.</li> </ul>
         </div>
         <figure class="shot">
@@ -285,7 +285,7 @@ const chart = await mount(el, { tasks, links });</pre>
           <source src="media/overview-narrated.mp4" type="video/mp4">
           <track kind="captions" src="media/overview-narrated.vtt" srclang="en" label="English" default>
         </video>
-        <figcaption>The recorded walkthrough ran at 120 frames a second on WebGPU, on an Apple M3 Pro.</figcaption>
+        <figcaption>The recorded walkthrough ran at 120 frames a second on WebGPU, on an Apple M3 Pro. Narrated by an AI voice.</figcaption>
       </figure>
     </div>
   </section>

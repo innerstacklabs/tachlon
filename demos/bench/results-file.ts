@@ -78,7 +78,7 @@ export function resultsFile(root: string, head: string, date: string, notesText:
   const cells: Record<string, object> = {}, medians: Record<string, object> = {}, missing: string[] = [], short: string[] = [];
   for (const c of names) {
     const mine = pairs.filter((p) => p.cell === c), matched = mine.filter((p) => p.matched);
-    const note = mine.filter((p) => !p.matched).map((p) => `pair ${p.pair} not matched: load1 means differ by ${p.diff?.toFixed(2)} (limit ${MATCH_LOAD}), or a result refused or swap grew; kept and listed, not counted`).join("; ");
+    const note = mine.filter((p) => !p.matched).map((p) => `pair ${p.pair} not matched: ${p.diff === null ? "it has one run only" : `load1 means differ by ${p.diff.toFixed(2)} (limit ${MATCH_LOAD}), or a result refused or swap grew`}; kept and listed, not counted`).join("; ");
     if (matched.length < MIN_MATCHED) short.push(`${c}: ${matched.length} matched pairs, ${MIN_MATCHED} needed`);
     cells[c] = { datasetSha256: cellSha256(root, c), pairsRun: mine.length, matched: matched.length, ...(note ? { note } : {}) };
     const sides = [...new Set(matched.flatMap((p) => p.runs.map((r) => r.variant)))].sort();

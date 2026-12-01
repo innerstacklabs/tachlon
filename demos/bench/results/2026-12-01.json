@@ -20,7 +20,7 @@
       "datasetSha256": "a77d52f761b82124715e273c76ada383acc98093350b205bb83637d5da720474",
       "pairsRun": 6,
       "matched": 4,
-      "note": "pair 2 not matched: load1 means differ by 0.54 (limit 0.5), or a result refused or swap grew; kept and listed, not counted; pair 6 not matched: load1 means differ by undefined (limit 0.5), or a result refused or swap grew; kept and listed, not counted"
+      "note": "pair 2 not matched: load1 means differ by 0.54 (limit 0.5), or a result refused or swap grew; kept and listed, not counted; pair 6 not matched: it has one run only; kept and listed, not counted"
     },
     "chain-50000": {
       "datasetSha256": "63cfc51f34c00c52d25003cfc67577c987bce10868adc637096bc44c08742eac",
@@ -32,7 +32,7 @@
       "datasetSha256": "fc82758fdeb5b146fc92dc13f289b41ccce4b77e48c894a833a102e3b07d5da8",
       "pairsRun": 8,
       "matched": 4,
-      "note": "pair 1 not matched: load1 means differ by 0.56 (limit 0.5), or a result refused or swap grew; kept and listed, not counted; pair 2 not matched: load1 means differ by 1.10 (limit 0.5), or a result refused or swap grew; kept and listed, not counted; pair 5 not matched: load1 means differ by 0.55 (limit 0.5), or a result refused or swap grew; kept and listed, not counted; pair 8 not matched: load1 means differ by undefined (limit 0.5), or a result refused or swap grew; kept and listed, not counted"
+      "note": "pair 1 not matched: load1 means differ by 0.56 (limit 0.5), or a result refused or swap grew; kept and listed, not counted; pair 2 not matched: load1 means differ by 1.10 (limit 0.5), or a result refused or swap grew; kept and listed, not counted; pair 5 not matched: load1 means differ by 0.55 (limit 0.5), or a result refused or swap grew; kept and listed, not counted; pair 8 not matched: it has one run only; kept and listed, not counted"
     },
     "tree4-50000": {
       "datasetSha256": "b0bc8dbbc39c7c4a9d8cc96c7c5e8d5d0d8fa51c1f77c9b8cab2448825960458",
