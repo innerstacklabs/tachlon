@@ -26,7 +26,7 @@
 
 <figure class="shot">
 <img src="media/open-a-schedule-1.webp" alt="The toolbar with the Open button marked 1">
-<figcaption>1: the Open… button. The chart behind it is the <a href="/?sample=demo-50k">50,000-task demo schedule</a>, one of the samples the Open… menu lists.</figcaption>
+<figcaption>1: the Open… button. The chart behind it is the 50,000-task demo schedule, not the <a href="/?sample=office-fitout">office fit-out sample</a>, the schedule the page opens with until you open a file or pick another sample.</figcaption>
 </figure>
 
 <figure class="shot">
