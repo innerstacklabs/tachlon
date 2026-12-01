@@ -12,6 +12,11 @@ document.addEventListener("click", (e) => {
   if (!e.target.closest(".nav-links details")) for (const d of menus) d.open = false;
   if (e.target.closest(".nav-links a")) { nav.classList.remove("open"); toggle.setAttribute("aria-expanded", "false"); }
 });
+document.addEventListener("keydown", (e) => {
+  const d = e.key === "Escape" && menus.find((m) => m.open);
+  if (d) { d.open = false; d.querySelector("summary").focus(); }
+  else if (e.key === "Escape" && nav.classList.contains("open")) { toggle.click(); toggle.focus(); }
+});
 
 // The live chart. A browser that opens the page as a file will not load a module or the engine, and a phone is too narrow for the
 // task list (at least 420 px), so on those the screenshot stays and the note says why.
