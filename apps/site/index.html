@@ -153,7 +153,7 @@
           <p class="fine">Medians from our run of <!-- bench:run -->2026-11-22 (Tachlon 0.5.0)<!-- /bench:run --> on a Mac mini, Apple M4. <a href="#benchmark">See the full table</a>, including the rows where DHTMLX is ahead.</p>
         </div>
         <figure class="shot">
-          <img src="shots/speed-50k.webp" width="2360" height="1400" alt="Tachlon with 50,000 rows open: the task table with durations, dates and float beside the bars and their dependency lines.">
+          <img loading="lazy" src="shots/speed-50k.webp" width="2360" height="1400" alt="Tachlon with 50,000 rows open: the task table with durations, dates and float beside the bars and their dependency lines.">
         </figure>
       </article>
 
@@ -192,7 +192,7 @@
           <p class="fine">Native .mpp files are not supported.</p>
         </div>
         <figure class="shot">
-          <img src="shots/p6.webp" width="1460" height="1060" alt="The task table of a P6 file: IDs, WBS codes, percent complete and actual start and finish dates.">
+          <img loading="lazy" src="shots/p6.webp" width="1460" height="1060" alt="The task table of a P6 file: IDs, WBS codes, percent complete and actual start and finish dates.">
         </figure>
       </article>
 
@@ -205,7 +205,7 @@
           <p class="fine">Here a link went from start-to-start plus 8 days to finish-to-start plus 2 days. The note reads "16 tasks moved &middot; finish +8 days &middot; critical 1 joined, 0 left".</p>
         </div>
         <figure class="shot">
-          <img src="shots/moved.webp" width="1440" height="1180" alt="The chart after a link edit: moved bars with dashed outlines at their old dates, and a note reading 16 tasks moved &middot; finish +8 days.">
+          <img loading="lazy" src="shots/moved.webp" width="1440" height="1180" alt="The chart after a link edit: moved bars with dashed outlines at their old dates, and a note reading 16 tasks moved &middot; finish +8 days.">
         </figure>
       </article>
     </div>
@@ -254,7 +254,7 @@ const chart = await mount(el, { tasks, links });</pre>
           <ul> <li>Filter to Critical only, the longest path, the driving path or a Lookahead window.</li> <li>Links are finish-to-start, start-to-start, finish-to-finish or start-to-finish, with lag.</li> <li>Set a baseline and a data date, and see which tasks slipped.</li> <li>Edit from the keyboard: insert rows, change durations, indent, add links. Undo takes back any of it.</li> </ul>
         </div>
         <figure class="shot">
-          <img src="shots/critical.webp" width="2360" height="1400" alt="An office fit-out schedule filtered to Critical only: 23 of 59 rows, their bars in red, with the data date line.">
+          <img loading="lazy" src="shots/critical.webp" width="2360" height="1400" alt="An office fit-out schedule filtered to Critical only: 23 of 59 rows, their bars in red, with the data date line.">
           <figcaption>The office fit-out sample, filtered to Critical only: 23 of 59 rows.</figcaption>
         </figure>
       </article>
@@ -267,7 +267,7 @@ const chart = await mount(el, { tasks, links });</pre>
           <ul> <li>Colors, the bar shape, row height and type are CSS tokens.</li> <li>Set a token on the chart's element, for example <code>--gantt-bar: #0a7</code>, and your rule wins.</li> <li>Force a theme with <code>data-theme="dark"</code> or <code>"light"</code>.</li> </ul>
         </div>
         <figure class="shot">
-          <img src="shots/themes.webp" width="2000" height="1300" alt="The same schedule with the task table in the light theme and the chart in the dark theme.">
+          <img loading="lazy" src="shots/themes.webp" width="2000" height="1300" alt="The same schedule with the task table in the light theme and the chart in the dark theme.">
           <figcaption>One schedule, split down the middle: light on the left, dark on the right.</figcaption>
         </figure>
       </article>
@@ -338,9 +338,9 @@ const chart = await mount(el, { tasks, links });</pre>
         <p>Each one opens in the hosted demo, in your browser.</p>
       </div>
       <div class="cards">
-        <a class="card" href="https://app.tachlon.com/?sample=office-fitout"> <img src="shots/hero-fitout.webp" width="2880" height="1720" alt="The office fit-out sample with progress, a baseline and the critical path."> <div><h3>Office fit-out</h3><p>A Microsoft Project XML file of 59 rows, five weeks in, with progress and a baseline.</p></div> </a>
-        <a class="card" href="https://app.tachlon.com/?sample=medium-5k"> <img src="shots/xer-5k.webp" width="2880" height="1720" alt="A generated P6 XER file of 5,000 activities with WBS codes."> <div><h3>A P6 file, 5,000 activities</h3><p>A generated Primavera XER file with WBS codes, activity IDs and actual dates.</p></div> </a>
-        <a class="card" href="https://app.tachlon.com/?sample=demo-50k"> <img src="shots/speed-50k.webp" width="2360" height="1400" alt="The generated 50,000-task schedule."> <div><h3>50,000 tasks</h3><p>A generated schedule at the size the benchmark uses. Press <code>s</code> for the open time and frame times.</p></div> </a>
+        <a class="card" href="https://app.tachlon.com/?sample=office-fitout"> <img loading="lazy" src="shots/hero-fitout.webp" width="2880" height="1720" alt="The office fit-out sample with progress, a baseline and the critical path."> <div><h3>Office fit-out</h3><p>A Microsoft Project XML file of 59 rows, five weeks in, with progress and a baseline.</p></div> </a>
+        <a class="card" href="https://app.tachlon.com/?sample=medium-5k"> <img loading="lazy" src="shots/xer-5k.webp" width="2880" height="1720" alt="A generated P6 XER file of 5,000 activities with WBS codes."> <div><h3>A P6 file, 5,000 activities</h3><p>A generated Primavera XER file with WBS codes, activity IDs and actual dates.</p></div> </a>
+        <a class="card" href="https://app.tachlon.com/?sample=demo-50k"> <img loading="lazy" src="shots/speed-50k.webp" width="2360" height="1400" alt="The generated 50,000-task schedule."> <div><h3>50,000 tasks</h3><p>A generated schedule at the size the benchmark uses. Press <code>s</code> for the open time and frame times.</p></div> </a>
       </div>
       <p class="center"><a class="btn primary" href="https://app.tachlon.com">Open the demo</a></p>
     </div>
