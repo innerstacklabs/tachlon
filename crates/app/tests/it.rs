@@ -61,6 +61,7 @@ mod document_finish_by;
 mod document_key;
 mod document_limit;
 mod document_options;
+mod document_resources;
 mod document_round_trip;
 mod document_stream;
 mod document_write;

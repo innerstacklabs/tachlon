@@ -235,10 +235,11 @@ pub fn load_bytes(
         .map(|task| task.progress.unwrap_or(0))
         .collect();
     let deadlines = tasks.iter().map(|task| task.deadline).collect();
-    let resources = tasks
-        .iter()
-        .map(|task| crate::resources::full_units(task.resource_names.clone()))
-        .collect();
+    let (resources, resource_notes) = crate::resources::fit_resources(
+        (tasks.iter())
+            .map(|task| crate::resources::full_units(task.resource_names.clone()))
+            .collect(),
+    );
     let baseline = file_baseline(&tasks);
     let file_dates = file_dates(&tasks);
     let meta: Vec<meta::TaskMeta> = tasks
@@ -272,6 +273,7 @@ pub fn load_bytes(
 
     unsupported.extend(file_dates_line(&file_dates, &solution));
     unsupported.extend(dropped);
+    unsupported.extend(resource_notes);
     let origin = dates::Origin::from_day(origin_day);
     let solved = now();
 

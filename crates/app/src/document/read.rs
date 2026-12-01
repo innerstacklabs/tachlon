@@ -115,6 +115,7 @@ pub fn read(text: impl Into<String>, now: &dyn Fn() -> f64) -> Result<Document, 
         mut schedule,
         meta,
         progress,
+        resources,
         keys,
         ..
     } = reading.finish(&root)?;
@@ -164,7 +165,7 @@ pub fn read(text: impl Into<String>, now: &dyn Fn() -> f64) -> Result<Document, 
             origin: dates::Origin::from_day(origin),
             progress,
             deadlines: Vec::new(),
-            resources: Vec::new(),
+            resources,
             baseline: None,
             timings: OpenTimings {
                 parse: (parsed - started).max(0.0),

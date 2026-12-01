@@ -6,7 +6,9 @@ use super::super::fields::{
 };
 use super::super::json_read::Value;
 use super::limit::read_limit;
+use crate::Assigned;
 use crate::meta::TaskMeta;
+use crate::resources::{FULL_UNITS, MAX_ENTRIES, MAX_NAME, MAX_UNITS};
 use engine::{
     Calendar, CalendarId, DayPeriod, Dependency, LagCalendar, LinkType, Schedule, ScheduleError,
     Task, TaskId,
@@ -29,14 +31,51 @@ const TASK: [&str; 13] = [
     "progress",
 ];
 
-const OPTIONAL: [&str; 6] = [
+const OPTIONAL: [&str; 7] = [
     "floor",
     "limit",
     "color",
     "label",
     "key",
     "physical_percent",
+    "resources",
 ];
+
+/// A task's `resources` (decision 0017, rule 11): at most 64 entries, each a name or `{ "name",
+/// "units" }`, units a whole percent from 1 to 1000 and 100 when not written. A name is not empty,
+/// at most 100 characters, and not another entry's. An error names its path from `resources` on.
+pub(crate) fn read_resources(value: &Value) -> Field<Vec<Assigned>> {
+    let entries = list(value, "resources")?;
+    let mut out: Vec<Assigned> = Vec::new();
+    for (i, entry) in entries.iter().enumerate() {
+        let at = |e: String| within(&format!("resources[{i}]"), &e);
+        let (name, units) = if let Value::Str(name) = entry {
+            (name.to_string(), None)
+        } else {
+            let [name] = fields_allowing(entry, &["name"], &["units"]).map_err(at)?;
+            let units = (entry.get("units")).map(|v| small::<u16>(v, "units"));
+            (
+                text_of(name, "name").map_err(at)?,
+                units.transpose().map_err(at)?,
+            )
+        };
+        let units = units.unwrap_or(FULL_UNITS);
+        let problem = if i >= MAX_ENTRIES {
+            format!("expected at most {MAX_ENTRIES} entries")
+        } else if name.is_empty() || name.chars().count() > MAX_NAME {
+            format!("name: expected 1 to {MAX_NAME} characters")
+        } else if !(1..=MAX_UNITS).contains(&units) {
+            format!("units: {units} is not from 1 to {MAX_UNITS}")
+        } else if let Some(first) = out.iter().position(|a| a.name == name) {
+            format!("name: {name:?} is already the name of resources[{first}]")
+        } else {
+            out.push(Assigned { name, units });
+            continue;
+        };
+        return Err(at(problem));
+    }
+    Ok(out)
+}
 
 fn periods(value: &Value) -> Field<Vec<DayPeriod>> {
     let bad = || "expected [[from, to], ...] in minutes of the day".to_string();
@@ -95,7 +134,7 @@ pub(super) fn lag_calendar(value: &Value) -> Field<LagCalendar> {
     }
 }
 
-pub(super) fn read_task(value: &Value) -> Field<(Task, TaskMeta, u8)> {
+pub(super) fn read_task(value: &Value) -> Field<(Task, TaskMeta, u8, Vec<Assigned>)> {
     let [
         duration,
         calendar,
@@ -160,7 +199,8 @@ pub(super) fn read_task(value: &Value) -> Field<(Task, TaskMeta, u8)> {
         key: key_of(value)?.map(str::to_string),
         physical,
     };
-    Ok((task, meta, percent))
+    let resources = (value.get("resources")).map_or(Ok(Vec::new()), read_resources)?;
+    Ok((task, meta, percent, resources))
 }
 
 /// An opaque color from `"#rrggbb"`, hex digits in either case.

@@ -25,6 +25,58 @@ pub(crate) fn full_units(names: Vec<String>) -> Vec<Assigned> {
         .collect()
 }
 
+pub(crate) const MAX_ENTRIES: usize = 64;
+pub(crate) const MAX_NAME: usize = 100;
+pub(crate) const MAX_UNITS: u16 = 1000;
+
+/// One note for each way [`fit_resources`] changes a list, in the order it counts them.
+const FIT_NOTES: [&str; 5] = [
+    "empty resource names dropped",
+    "resource names cut to 100 characters",
+    "resource units clamped to 1 to 1000",
+    "repeated resource names merged, units added",
+    "resource entries past 64 on a task dropped",
+];
+
+/// The one place a loaded list is set, for the MS Project and the P6 reader (decision 0017, rule 11):
+/// each task's list is made to fit what the document reader accepts, so a saved import always opens.
+/// The merge of a repeated name follows the cut, since names that share their first 100 characters
+/// become a repeat. The notes count each change, and are none when nothing changed.
+pub(crate) fn fit_resources(lists: Vec<Vec<Assigned>>) -> (Vec<Vec<Assigned>>, Vec<String>) {
+    let mut n = [0usize; 5];
+    let fitted = (lists.into_iter())
+        .map(|list| {
+            let mut kept: Vec<Assigned> = Vec::new();
+            for mut e in list {
+                if e.name.is_empty() {
+                    n[0] += 1;
+                    continue;
+                }
+                if let Some((end, _)) = e.name.char_indices().nth(MAX_NAME) {
+                    e.name.truncate(end);
+                    n[1] += 1;
+                }
+                n[2] += usize::from(!(1..=MAX_UNITS).contains(&e.units));
+                e.units = e.units.clamp(1, MAX_UNITS);
+                if let Some(same) = kept.iter_mut().find(|k| k.name == e.name) {
+                    same.units = (same.units + e.units).min(MAX_UNITS);
+                    n[3] += 1;
+                } else {
+                    kept.push(e);
+                }
+            }
+            n[4] += kept.len().saturating_sub(MAX_ENTRIES);
+            kept.truncate(MAX_ENTRIES);
+            kept
+        })
+        .collect();
+    let notes = (n.iter().zip(FIT_NOTES))
+        .filter(|(count, _)| **count > 0)
+        .map(|(count, note)| format!("{count} {note}."))
+        .collect();
+    (fitted, notes)
+}
+
 impl Session {
     /// Keep the resources of each task, as `Loaded::resources`. Display only.
     pub fn with_assignments(mut self, resources: Vec<Vec<Assigned>>) -> Session {
