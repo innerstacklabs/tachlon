@@ -5,6 +5,7 @@
 // `mount` today is `main.ts` (the developer page). Every export here is a row under "Page entry" in
 // docs/WASM_API.md, and the `entry` architecture check keeps the two lists equal.
 import { App } from "./wasm/app.js";
+import { holdBaselines } from "./mount-baselines.js";
 import { engine, load, MountError, renderError, sourceName, type StartSource } from "./mount-load.js";
 import { createGantt } from "./gantt-object.js";
 import { hostData } from "./host-data.js";
@@ -139,14 +140,14 @@ export async function mount(root: HTMLDivElement, options: MountOptions<Fields |
   given.links.commit();
   let plain: StartSource = options.document === undefined ? { tasks: given.tasks.rows && names.tasks.rows(given.tasks.rows), links: given.links.rows && names.links.rows(given.links.rows), projectStart: options.projectStart, dataDate: options.dataDate, mustFinishBy: options.mustFinishBy, options: options.options, calendars: options.calendars, durationUnit: options.durationUnit, lagCalendar: options.lagCalendar } : { document: options.document };
   const { schedule, wasmUrl, forceWebgl, locale, density, texts, fonts, assistant, durationUnit, dateForm, save } = options;
-  const { keys, newKey } = options;
+  const { keys, newKey, baselines, baseline } = options;
   const mistake = !hasSave(save) || schedule !== undefined || options.document !== undefined ? undefined : keyMistake("task", given.tasks.rows && names.tasks.rows(given.tasks.rows)) ?? keyMistake("link", given.links.rows && names.links.rows(given.links.rows));
   if (mistake !== undefined || (keys !== undefined && keys !== "chart" && keys !== "server")) throw new MountError("schedule", mistake ?? `keys is "chart" or "server", not ${JSON.stringify(keys)}.`);
   const start = (source: StartSource, run: Run): Promise<Started> => {
     const again = measured && schedule !== undefined && source !== undefined && "document" in source;
     const from = again ? schedule : (source ?? plain);
     if (from === undefined) return Promise.reject(new MountError("schedule", "The chart could not read its schedule to start again: the page's tasks and links were let go once it had started."));
-    return startTakingDown((own) => startIn(root, page, from, again ? { ...run, unsaved: false } : run, own, wasmUrl, locale, density, texts, fonts, assistant, durationUnit, dateForm, save, names, { keys, newKey }));
+    return startTakingDown((own) => startIn(root, page, from, again ? { ...run, unsaved: false } : run, own, wasmUrl, locale, density, texts, fonts, assistant, durationUnit, dateForm, save, names, { keys, newKey }, { baselines, baseline }));
   };
   const gantt = await mountSwitching(root, { schedule, forceWebgl, readOnly: options.readOnly, capabilities: options.capabilities, beforeEdit: options.beforeEdit }, start, page?.fallback ?? null, restart);
   plain = undefined;
@@ -154,7 +155,7 @@ export async function mount(root: HTMLDivElement, options: MountOptions<Fields |
 }
 
 /** One start of the chart in `root`, on `source`, as `run` says; `own` holds what `destroy` takes down, and its app once made. */
-async function startIn(root: HTMLDivElement, page: PageKnobs | undefined, source: NonNullable<StartSource>, run: Run, own: Own, wasmUrl: string | URL | undefined, locale: string | undefined, density: MountOptions["density"], texts: MountOptions["texts"], fonts: MountOptions["fonts"], assistant: MountOptions["assistant"], unit: MountOptions["durationUnit"], dateForm: MountOptions["dateForm"], hostSave: MountOptions["save"], names: FieldMap, hostKeys: Pick<MountOptions, "keys" | "newKey">): Promise<Started> { // oxlint-disable-line max-lines-per-function -- existing, over cap
+async function startIn(root: HTMLDivElement, page: PageKnobs | undefined, source: NonNullable<StartSource>, run: Run, own: Own, wasmUrl: string | URL | undefined, locale: string | undefined, density: MountOptions["density"], texts: MountOptions["texts"], fonts: MountOptions["fonts"], assistant: MountOptions["assistant"], unit: MountOptions["durationUnit"], dateForm: MountOptions["dateForm"], hostSave: MountOptions["save"], names: FieldMap, hostKeys: Pick<MountOptions, "keys" | "newKey">, held: Pick<MountOptions, "baselines" | "baseline">): Promise<Started> { // oxlint-disable-line max-lines-per-function -- existing, over cap
   const { disposers } = own;
   root.innerHTML = chartHtml;
   applyTexts(root, texts);
@@ -193,6 +194,7 @@ async function startIn(root: HTMLDivElement, page: PageKnobs | undefined, source
   }
   own.app = app;
   if (density !== undefined) app.set_density(density); // before the theme and the table read the row height
+  holdBaselines(app, source, held); // before the first status, so the chart starts on what it holds
   app.set_read_only(run.readOnly());
   // A host's handlers object with no handler for a kind of change: one warning now, link drawing off with no `createLink`, and the edits that need a missing one refused ahead of `beforeEdit`.
   const handlers = (): ReturnType<typeof handlersOf> => handlersOf(hostSave);

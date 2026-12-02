@@ -12,6 +12,7 @@ const root = createRoot(document.body.appendChild(document.createElement("div"))
 window.wasmAt = async (wasmUrl) => (root.render(h(Gantt, { schedule, wasmUrl })), await new Promise((done) => setTimeout(done, 300)), mounts.map((options) => options.wasmUrl));
 window.localeAt = async (locale) => (root.render(h(Gantt, { schedule, locale })), await new Promise((done) => setTimeout(done, 300)), mounts.map((options) => options.locale));
 window.densityAt = async (density) => (root.render(h(Gantt, { schedule, locale: "pt-BR", density })), await new Promise((done) => setTimeout(done, 300)), mounts.map((options) => options.density ?? "-"));
+window.baselineAt = async (baseline, baselines = (window.sets ??= [{ name: "a", records: [] }])) => (root.render(h(Gantt, { schedule, baselines, baseline })), await new Promise((done) => setTimeout(done, 300)), mounts.map((options) => [options.baselines?.[0]?.name ?? "-", options.baseline ?? "-"]));
 window.textsAt = async (texts) => (root.render(h(Gantt, { schedule, texts })), await new Promise((done) => setTimeout(done, 300)), mounts.map((options) => options.texts));
 window.readOnlyAt = async (readOnly) => (root.render(h(Gantt, { schedule, readOnly })), await new Promise((done) => setTimeout(done, 300)), { mounts: mounts.map((options) => options.readOnly), switched: [...(globalThis.switched ?? [])] });
 window.capsAt = async (capabilities) => (root.render(h(Gantt, { schedule, capabilities })), await new Promise((done) => setTimeout(done, 300)), { mounts: mounts.map((options) => options.capabilities), profiled: [...globalThis.profiled] });
@@ -73,6 +74,15 @@ test("the wrapper passes `locale` and `density` to mount, and mounts again when 
   expect.soft(await page.evaluate("localeAt(\"pt-BR\")"), "a new locale mounts the chart again").toEqual(["de", "pt-BR"]);
   expect.soft(await page.evaluate("densityAt(\"compact\")"), "a density the page gives mounts the chart again with it").toEqual(["-", "-", "compact"]);
   expect.soft(await page.evaluate("densityAt(\"roomy\")"), "a new density mounts it again").toEqual(["-", "-", "compact", "roomy"]);
+});
+
+test("the wrapper passes `baselines` and `baseline` to mount, and mounts again when either changes", async ({ page }) => {
+  const base = server.resolvedUrls!.local[0]!;
+  await page.route(`${base}host.html`, (route) => route.fulfill({ contentType: "text/html", body: HOST.replace("react-events-host", "wasm-host") }));
+  await page.goto(`${base}host.html`);
+  await page.waitForFunction("window.baselineAt");
+  await page.evaluate("baselineAt(\"a\")"), await page.evaluate("baselineAt(\"b\")");
+  expect(await page.evaluate("baselineAt(\"b\", [{ name: \"c\", records: [] }])"), "both reach the first mount; a new choice and a new array each mount again").toEqual([["a", "a"], ["a", "b"], ["c", "b"]]);
 });
 
 test("the wrapper passes `texts` to mount, and mounts again when a new object comes", async ({ page }) => {
