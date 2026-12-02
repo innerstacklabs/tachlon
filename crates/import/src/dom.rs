@@ -104,6 +104,7 @@ fn is_read(name: &str) -> bool {
             | "ToTime"
             | "Type"
             | "UID"
+            | "Units"
             | "WBS"
             | "WeekDay"
             | "WeekDays"

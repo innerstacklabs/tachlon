@@ -36,8 +36,21 @@ fn names(imported: &Imported) -> Vec<Vec<&str>> {
     imported
         .tasks
         .iter()
-        .map(|task| task.resource_names.iter().map(String::as_str).collect())
+        .map(|task| {
+            task.resource_names
+                .iter()
+                .map(|(n, _)| n.as_str())
+                .collect()
+        })
         .collect()
+}
+
+/// The units of the one assignment of a task, whose `Assignment` holds `units` after its `ResourceUID`.
+fn units_of(units: &str) -> Result<u32, import::ImportError> {
+    let xml = format!(
+        "<Project><Tasks><Task><UID>1</UID></Task></Tasks><Resources><Resource><UID>1</UID><Name>R</Name></Resource></Resources><Assignments><Assignment><TaskUID>1</TaskUID><ResourceUID>1</ResourceUID>{units}</Assignment></Assignments></Project>"
+    );
+    Ok(parse_mspdi(&xml)?.tasks[0].resource_names[0].1)
 }
 
 #[test]
@@ -50,5 +63,28 @@ fn a_task_keeps_the_names_of_its_resources_in_assignment_order() {
             [vec!["Crew B", "Ana"], vec![], vec![]],
             "resources first: {resources_first}"
         );
+    }
+}
+
+#[test]
+fn an_assignment_keeps_its_units_as_a_whole_percent_and_100_when_it_writes_none() {
+    let cases = [
+        ("<Units>0.5</Units>", 50),
+        ("", 100),
+        ("<Units> 2.5 </Units>", 250),
+    ];
+    let more = [("<Units>0.074</Units>", 7), ("<Units>12.5</Units>", 1250)];
+    let edge = [("<Units>-1</Units>", 0), ("<Units></Units>", 100)];
+    for (text, want) in cases.into_iter().chain(more).chain(edge) {
+        assert_eq!(units_of(text), Ok(want), "{text}");
+    }
+}
+
+#[test]
+fn units_that_are_not_a_number_are_invalid() {
+    for bad in ["half", "NaN", "inf"] {
+        let (element, value) = ("Units".to_owned(), bad.to_owned());
+        let error = import::ImportError::Invalid { element, value };
+        assert_eq!(units_of(&format!("<Units>{bad}</Units>")), Err(error));
     }
 }

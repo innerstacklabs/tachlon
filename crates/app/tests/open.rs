@@ -211,7 +211,7 @@ fn the_mspdi_result_is_what_it_was_before() {
             xml: include_str!("../../import/tests/fixtures/constraints.xml"),
             unsupported: &[
                 "Task 3: the finish no later than constraint (type 7) has no date and was not read; the task is scheduled without it, so its dates can differ from the file's.",
-                "1 task has resource assignments; only the resource names were read, and no dates are affected.",
+                "1 task has resource assignments; only the resource names and units were read, and no dates are affected.",
             ],
             dates: &[(13440, 13920), (1920, 2400), (480, 960)],
             order: &[2, 1, 0],

@@ -219,7 +219,7 @@ fn constraints_and_task_date_changers_are_reported() {
         imported.unsupported,
         [
             "Task 3: the finish no later than constraint (type 7) has no date and was not read; the task is scheduled without it, so its dates can differ from the file's.",
-            "1 task has resource assignments; only the resource names were read, and no dates are affected.",
+            "1 task has resource assignments; only the resource names and units were read, and no dates are affected.",
         ]
     );
     assert!(
@@ -384,7 +384,7 @@ fn many_assigned_tasks_give_one_resource_note() {
     assert_eq!(
         resource_notes,
         [
-            "600 tasks have resource assignments; only the resource names were read, and no dates are affected."
+            "600 tasks have resource assignments; only the resource names and units were read, and no dates are affected."
         ]
     );
 }

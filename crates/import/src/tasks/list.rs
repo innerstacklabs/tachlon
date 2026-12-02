@@ -73,7 +73,7 @@ impl Tasks {
         mut self,
         schedule: &mut Schedule,
         notes: &mut Notes,
-        assigned: &HashMap<u32, Vec<i64>>,
+        assigned: &HashMap<u32, Vec<(i64, u32)>>,
         start_instant: Option<i64>,
     ) -> Result<Vec<ImportedTask>, ImportError> {
         let notes_at_end = notes.len();

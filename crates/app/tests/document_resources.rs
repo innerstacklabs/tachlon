@@ -60,6 +60,39 @@ fn an_import_over_the_limits_is_saved_and_opens_with_its_names_and_units() {
 }
 
 #[test]
+fn a_files_units_open_and_units_over_the_limit_are_clamped_and_saved_so_they_open_again() {
+    let res = |i: u32| format!("<Resource><UID>{i}</UID><Name>R{i}</Name></Resource>");
+    let assign = |i: u32, units: &str| {
+        format!(
+            "<Assignment><TaskUID>1</TaskUID><ResourceUID>{i}</ResourceUID>{units}</Assignment>"
+        )
+    };
+    let loaded = open(
+        &(1..=4).map(res).collect::<String>(),
+        &[
+            assign(1, "<Units>0.5</Units>"),
+            assign(2, ""),
+            assign(3, "<Units>12.5</Units>"),
+            assign(4, "<Units>0</Units>"),
+        ]
+        .concat(),
+    );
+    let units: Vec<u16> = loaded.resources[0].iter().map(|a| a.units).collect();
+    assert_eq!(units, [50, 100, 1000, 1]);
+    assert!(
+        (loaded.unsupported.iter()).any(|n| n == "2 resource units clamped to 1 to 1000."),
+        "{:?}",
+        loaded.unsupported
+    );
+    let expected = loaded.resources.clone();
+    let reopened = read(saved(loaded), &|| 0.0)
+        .expect("opens")
+        .loaded
+        .resources;
+    assert_eq!(reopened, expected);
+}
+
+#[test]
 fn a_bare_name_reads_and_a_list_over_a_limit_is_refused() {
     let text = saved(open("", ""));
     let with = |list: &str| {
