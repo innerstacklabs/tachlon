@@ -49,6 +49,10 @@ impl Values {
                 actual_finish: was.finish,
                 remaining: was.remaining,
             }),
+            (self.resources != old.resources).then(|| Edit::SetResources {
+                task,
+                resources: old.resources.clone(),
+            }),
         ]
         .into_iter()
         .flatten()

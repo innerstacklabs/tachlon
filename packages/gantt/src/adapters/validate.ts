@@ -52,7 +52,7 @@ export class PlainDataError extends Error {
   }
 }
 
-type Kind = "id" | "text" | "date" | "number" | "type" | "flag" | "milestone" | "constraint";
+type Kind = "id" | "text" | "date" | "number" | "type" | "flag" | "milestone" | "constraint" | "resources";
 const LIMITS = ["snet", "snlt", "fnet", "fnlt", "mso", "mfo"];
 /** The types of a `constraint`: the six limit members, and `so` and `fo`, which are no member. */
 const CONSTRAINT_TYPES = [...LIMITS, "so", "fo"];
@@ -87,6 +87,7 @@ const TASK: Record<string, Field> = {
   actualFinish: { kind: "date" },
   remaining: { kind: "number", min: 0 },
   resume: { kind: "date" },
+  resources: { kind: "resources" },
 };
 const LINK: Record<string, Field> = {
   from: { kind: "id", required: true },
@@ -96,7 +97,7 @@ const LINK: Record<string, Field> = {
   key: { kind: "text" },
 };
 
-const EXAMPLE: Record<Kind, string> = { id: '"site" or 7', text: '"Site works"', date: '"2026-03-02" or "2026-03-02T08:00"', number: "5", type: '"FS"', flag: "true", milestone: '"start"', constraint: '{ "type": "fnlt", "date": "2026-03-20" } or null' };
+const EXAMPLE: Record<Kind, string> = { resources: '["Crew A", { "name": "Crew B", "units": 50 }]', id: '"site" or 7', text: '"Site works"', date: '"2026-03-02" or "2026-03-02T08:00"', number: "5", type: '"FS"', flag: "true", milestone: '"start"', constraint: '{ "type": "fnlt", "date": "2026-03-20" } or null' };
 
 function show(v: unknown): string {
   if (v === undefined) return "nothing";
@@ -129,6 +130,12 @@ function fine(f: Field, v: unknown): boolean {
       return v === null || (typeof v === "object" && !Array.isArray(v) && CONSTRAINT_TYPES.includes((v as { type?: string }).type!) && fine({ kind: "date" }, (v as { date?: unknown }).date));
     case "number":
       return typeof v === "number" && Number.isFinite(v) && (f.min === undefined || v >= f.min) && (f.max === undefined || v <= f.max);
+    case "resources": { // decision 0017, rule 11: at most 64 entries, each a different name of 1 to 100 characters, units a whole percent from 1 to 1000
+      const entry = (e: unknown): { name?: unknown; units?: unknown } => (typeof e === "string" ? { name: e } : typeof e === "object" && e !== null && !Array.isArray(e) ? e : {});
+      const names = Array.isArray(v) ? v.map((e) => entry(e).name) : [];
+      const units = (e: unknown): unknown => entry(e).units;
+      return Array.isArray(v) && v.length <= 64 && v.every((e, i) => typeof names[i] === "string" && names[i] !== "" && [...(names[i] as string)].length <= 100 && names.indexOf(names[i]) === i && (units(e) === undefined || (Number.isInteger(units(e)) && (units(e) as number) >= 1 && (units(e) as number) <= 1000)));
+    }
   }
 }
 
@@ -146,6 +153,8 @@ function problem(name: string, f: Field, v: unknown): Pick<PlainIssue, "expected
       return as("null, or { type, date } with a type of snet, snlt, fnet, fnlt, mso, mfo, so or fo and a date");
     case "text":
       return as("text");
+    case "resources":
+      return as("a list of at most 64 resources, each a name or { name, units }, the names of 1 to 100 characters and all different, units a whole number from 1 to 1000");
     case "date":
       return as("a date as YYYY-MM-DD or YYYY-MM-DDTHH:mm");
     case "type":
@@ -228,7 +237,7 @@ function calendarIssues(data: Record<string, unknown>, add: Add): Set<string> {
 interface Table { entries: [string, Field][]; values: (r: Record<string, unknown>) => unknown[] }
 const table = (fields: Record<string, Field>, values: Table["values"]): Table => ({ entries: Object.entries(fields), values });
 /** The values of a task's fields in the order of `TASK`, each read by its name (the test `each_task_and_link_field_with_a_wrong_value_is_named_by_its_own_path` holds the order). */
-const TASK_TABLE = table(TASK, (r) => [r.id, r.name, r.start, r.end, r.duration, r.parent, r.progress, r.key, r.snet, r.snlt, r.fnet, r.fnlt, r.mso, r.mfo, r.constraint, r.alap, r.milestone, r.calendar, r.actualStart, r.actualFinish, r.remaining, r.resume]);
+const TASK_TABLE = table(TASK, (r) => [r.id, r.name, r.start, r.end, r.duration, r.parent, r.progress, r.key, r.snet, r.snlt, r.fnet, r.fnlt, r.mso, r.mfo, r.constraint, r.alap, r.milestone, r.calendar, r.actualStart, r.actualFinish, r.remaining, r.resume, r.resources]);
 const LINK_TABLE = table(LINK, (r) => [r.from, r.to, r.type, r.lag, r.key]);
 /** Each task field's bit in the mask `fields` returns of the fields with a wrong value: its place in `TASK`. */
 const BIT: Record<string, number> = Object.fromEntries(Object.keys(TASK).map((name, k) => [name, 1 << k]));

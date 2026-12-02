@@ -66,6 +66,17 @@ impl Session {
             self.resources.resize_with(slot + 1, Vec::new);
         }
         let old = std::mem::replace(&mut self.resources[slot], resources);
+        self.follow_resources();
+        self.changed();
+        let inverse = Edit::SetResources {
+            task,
+            resources: old,
+        };
+        Ok((inverse, 0.0))
+    }
+
+    /// Redraw the rows after a task's resources changed: a filter on a name no task holds any more goes off.
+    pub(crate) fn follow_resources(&mut self) {
         let gone = matches!(&self.row_filter, RowFilter::Resource(held)
             if !self.resource_names().iter().any(|name| name == &**held));
         if gone {
@@ -74,12 +85,6 @@ impl Session {
         } else {
             self.follow_filter();
         }
-        self.changed();
-        let inverse = Edit::SetResources {
-            task,
-            resources: old,
-        };
-        Ok((inverse, 0.0))
     }
 }
 

@@ -34,6 +34,8 @@ export interface PlainTask {
   color?: string;
   label?: string;
   key?: string;
+  /** The task's resources, in order: a name, or `{ name, units }` with units a whole percent from 1 to 1000 (100 when left out). At most 64 entries, each name 1 to 100 characters and different from the others. `[]` or leaving it out is none; a summary task holds none. */
+  resources?: (string | { name: string; units?: number })[];
   snet?: string;
   snlt?: string;
   fnet?: string;
@@ -76,7 +78,7 @@ export interface PlainResult {
 
 const ACTUAL_KEYS = ["actualStart", "actualFinish", "remaining", "resume"];
 const KNOWN_CALENDAR = new Set(["key", "workDays", "hoursPerDay", "week", "exceptions"]);
-export const KNOWN_TASK = new Set(["id", "name", "start", "end", "duration", "parent", "progress", "text", "start_date", "end_date", "type", "color", "label", "key", "calendar", "snet", "snlt", "fnet", "fnlt", "mso", "mfo", "constraint", "alap", "milestone", ...ACTUAL_KEYS]);
+export const KNOWN_TASK = new Set(["id", "name", "start", "end", "duration", "parent", "progress", "text", "start_date", "end_date", "type", "color", "label", "key", "resources", "calendar", "snet", "snlt", "fnet", "fnlt", "mso", "mfo", "constraint", "alap", "milestone", ...ACTUAL_KEYS]);
 export const KNOWN_LINK = new Set(["id", "from", "to", "type", "lag", "source", "target", "key"]);
 
 /** Count the fields of `item` that are not in `known` (and do not start with `$`). */
@@ -125,7 +127,8 @@ export function fromTasks(data: { tasks: PlainTask[]; links?: PlainLink[]; proje
   const progress: (ReturnType<typeof readActuals> | null)[] = []; // each document task's progress keys; a summary has none
   let noDuration = 0;
   let summaryValues = 0;
-  const date = (text: string | undefined, field: string, id: string): number | null => {
+  let summaryCrews = 0;
+  const date =(text: string | undefined, field: string, id: string): number | null => {
     if (text === undefined) return null;
     const minutes = minutesOf(text);
     if (minutes === null) throw new Error(`DHTMLX data: task ${id}: ${field} ${JSON.stringify(text)} is not a date (read YYYY-MM-DD HH:mm and DD-MM-YYYY HH:mm)`);
@@ -142,8 +145,11 @@ export function fromTasks(data: { tasks: PlainTask[]; links?: PlainLink[]; proje
     const own = task.calendar === undefined ? 0 : calendars.at.get(task.calendar)!;
     calendarAt[i] = own;
     const { day, week } = calendars.list[own]!;
-    const look: Pick<DocumentTask, "label" | "color" | "key"> = barLook(task, unreadTask, true);
+    const look: Pick<DocumentTask, "label" | "color" | "key" | "resources"> = barLook(task, unreadTask, true);
     if (task.key !== undefined) look.key = task.key;
+    const crew = (task.resources ?? []).map((entry) => (typeof entry === "string" ? { name: entry, units: 100 } : { name: entry.name, units: entry.units ?? 100 }));
+    if (crew.length > 0 && children[i]!.length > 0) summaryCrews += 1; // the document's reader refuses a list on a summary
+    else if (crew.length > 0) look.resources = crew;
     const base = { ...look, calendar: own, actual_start: null, actual_finish: null, remaining: null, name, parent: parentAt, outline_level: level[i]!, code: id, wbs_code: null, activity_codes: [] } satisfies Omit<DocumentTask, "duration" | "snet" | "progress">;
     const start = date(task.start, "start_date", id);
     const end = date(task.end, "end_date", id);
@@ -216,6 +222,7 @@ export function fromTasks(data: { tasks: PlainTask[]; links?: PlainLink[]; proje
 
   const label = "Plain JSON";
   if (summaryValues > 0) leftOut.push(`${label} summary tasks take their dates and progress from their children: the own start, end, duration, progress and constraint of ${plural(summaryValues, "summary task", "summary tasks")} are not read.`);
+  if (summaryCrews > 0) leftOut.push(`${label} ${plural(summaryCrews, "summary task has", "summary tasks have")} resources, which a summary task cannot hold; the resources are left out.`);
   if (noDuration > 0) leftOut.push(`${label} ${plural(noDuration, "task has", "tasks have")} no duration and no end_date, so ${noDuration === 1 ? "it is" : "they are"} read as zero length.`);
   if (toSummary > 0) leftOut.push(`${label} ${plural(toSummary, "link touches", "links touch")} a summary task, which a schedule here cannot link; ${toSummary === 1 ? "it is" : "they are"} left out.`);
   if (repeated > 0) leftOut.push(`${label} ${plural(repeated, "link repeats", "links repeat")} a pair of tasks already linked; the first is kept.`);

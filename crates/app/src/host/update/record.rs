@@ -1,7 +1,12 @@
 //! What a record of an update says of a task's actual dates and remaining work.
 
 use super::{Progress, UpdateError, Values};
-use crate::{Session, document::json_read::Value, edit::EditError, host::read::read_duration};
+use crate::{
+    Assigned, Session,
+    document::{json_read::Value, read_resources},
+    edit::EditError,
+    host::read::read_duration,
+};
 use engine::{Task, TaskId, UnstartedRemaining};
 
 impl Progress {
@@ -40,6 +45,11 @@ impl Progress {
             ..self
         }
     }
+}
+
+/// The list `value` gives as a document reads it (the reader of decision 0010), or `badValue` naming its path from `resources` on.
+pub(super) fn resources_of(at: usize, value: &Value) -> Result<Vec<Assigned>, UpdateError> {
+    read_resources(value).map_err(|path| UpdateError::new("badValue", Some(at), Some(&path)))
 }
 
 /// An opaque color from `"#rrggbb"`, hex digits in either case, as a document reads one.
@@ -82,6 +92,7 @@ impl Session {
             snet: current.snet,
             limit: current.limit,
             name: meta.name.clone(),
+            resources: self.resources(task).to_vec(),
             color: meta.color,
             label: meta.label.clone(),
             progress: None,

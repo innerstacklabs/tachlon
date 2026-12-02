@@ -221,7 +221,7 @@ test("the_date_check_agrees_with_a_pattern_and_date_parse_on_days_that_do_not_ex
 
 test("each_task_and_link_field_with_a_wrong_value_is_named_by_its_own_path", () => {
   const paths = (data: unknown) => { const v = validate(data); return v.ok ? [] : v.issues.map((i) => i.path); };
-  const unchecked = ["color", "label"];
+  const unchecked = ["color", "label", "resources"]; // `[]` is a good list; plain-resources.test.ts names the bad ones
   for (const name of Object.keys(schema.$defs.task.properties).filter((n) => !unchecked.includes(n))) expect(paths({ tasks: [{ ...t, [name]: [] }] })).toContain(`tasks[0].${name}`);
   for (const name of Object.keys(schema.$defs.link.properties)) expect(paths({ tasks: [t, { ...t, id: 2 }], links: [{ from: 1, to: 2, [name]: [] }] })).toContain(`links[0].${name}`);
 });

@@ -3,10 +3,11 @@
 //! redraws. Every record is read before a value is written, and a refusal puts every value back.
 
 mod record;
+use record::resources_of;
 
 use super::{Plan, differs::is_host, read::read_duration};
 use crate::{
-    Session,
+    Assigned, Session,
     document::json_read::{Value, parse_host},
     edit::{Edit, EditError},
     history::Source,
@@ -55,6 +56,7 @@ pub(super) struct Values {
     pub(super) snet: Option<Instant>,
     pub(super) limit: Limit,
     pub(super) name: String,
+    pub(super) resources: Vec<Assigned>,
     color: Option<[u8; 4]>,
     label: Option<String>,
     pub(super) progress: Option<Progress>,
@@ -175,11 +177,7 @@ impl Session {
         if let Some(held) = &mut self.proposal {
             held.solved = None;
         }
-        for (task, (new, _)) in &planned {
-            if let Some(percent) = new.percent {
-                self.typed_percent.insert(task.0, percent);
-            }
-        }
+        self.settle(&planned);
         let updated = Updated {
             tasks: planned.len(),
             solves: 1 + usize::from(mixed),
@@ -280,9 +278,7 @@ impl Session {
             match &**name {
                 "key" => {}
                 "duration" => new.duration = read_duration(value).ok_or_else(bad)?,
-                "start" if record.get("snet").is_some() => {
-                    date(value)?;
-                }
+                "start" if record.get("snet").is_some() => date(value).map(drop)?,
                 "start" => new.snet = date(value)?,
                 "snet" => new.snet = limit(value, false)?,
                 "snlt" => new.limit.snlt = limit(value, false)?,
@@ -303,6 +299,7 @@ impl Session {
                     text.clone_into(&mut new.name);
                 }
                 "color" | "label" => new.read_look(name, value).ok_or_else(bad)?,
+                "resources" => new.resources = resources_of(at, value)?,
                 "actualStart" | "actualFinish" | "remaining" => {
                     let given = actuals.get_or_insert(held);
                     self.read_actual(task, name, value, given).ok_or_else(bad)?;
@@ -344,7 +341,24 @@ impl Session {
         let meta = &mut self.meta[task.0 as usize];
         values.name.clone_into(&mut meta.name);
         (meta.color, meta.label) = (values.color, values.label.clone());
+        let slot = task.0 as usize;
+        if self.resources.len() <= slot {
+            self.resources.resize_with(slot + 1, Vec::new);
+        }
+        self.resources[slot].clone_from(&values.resources);
         Ok(())
+    }
+
+    /// Note the typed percents of `planned`, and redraw the rows when a task's resources changed.
+    fn settle(&mut self, planned: &[Written]) {
+        for (task, (new, _)) in planned {
+            if let Some(percent) = new.percent {
+                self.typed_percent.insert(task.0, percent);
+            }
+        }
+        if (planned.iter()).any(|(_, (new, old))| new.resources != old.resources) {
+            self.follow_resources();
+        }
     }
 
     /// Put every task in `done` back, newest first.

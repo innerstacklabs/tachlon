@@ -5,12 +5,12 @@ import { MEMBERS as LIMITS, spelledTwice } from "./constraint-form.ts";
 import type { TaskUpdate, UpdateResult } from "./gantt-types.js";
 
 /** The members of a task that `update` takes, the six limits among them (`update` answers `notUpdatable` for an `mso` or `mfo` that is not the pin the chart holds): the only ones `setData` compares. */
-const MEMBERS = ["name", "start", "constraint", "duration", "progress", "actualStart", "actualFinish", "remaining", ...LIMITS] as const;
+const MEMBERS = ["name", "start", "constraint", "duration", "progress", "actualStart", "actualFinish", "remaining", "resources", ...LIMITS] as const;
 /** The members of an added task that its record carries beside the ones `update` takes: the bar's `color` and `label`. A kept task's are compared by no one: `unsetChange` has the components start the chart again for a change. */
 const LOOK = ["color", "label"] as const;
 /** The look of an added task as `mount` reads it: a `color` that is not `#rrggbb` or a `label` that is not text is left out. */
 const lookOf = (task: PlainTask): Pick<TaskUpdate, (typeof LOOK)[number]> => barLook(task, new Map(), true);
-/** A member that differs from the one held; a `constraint` is an object, so it is compared by value. */
+/** A member that differs from the one held; a `constraint` or `resources` is an object, so it is compared by value. */
 const differs = (given: unknown, held: unknown): boolean => given !== held && JSON.stringify(given) !== JSON.stringify(held);
 
 /** The rows a host gives and the day they are as of: any of the three may be left out. */

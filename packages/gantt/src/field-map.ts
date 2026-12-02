@@ -9,7 +9,7 @@ import type { PlainLink, PlainTask } from "./adapters/plain.js";
 
 type Row = Record<string, unknown>;
 
-const TASK_FIELDS = ["id", "name", "start", "end", "duration", "parent", "progress", "color", "label", "key", "calendar", "snet", "snlt", "fnet", "fnlt", "mso", "mfo", "constraint", "alap", "milestone", "actualStart", "actualFinish", "remaining", "resume"] as const satisfies readonly (keyof PlainTask)[];
+const TASK_FIELDS = ["id", "name", "start", "end", "duration", "parent", "progress", "color", "label", "key", "calendar", "snet", "snlt", "fnet", "fnlt", "mso", "mfo", "constraint", "alap", "milestone", "actualStart", "actualFinish", "remaining", "resume", "resources"] as const satisfies readonly (keyof PlainTask)[];
 const LINK_FIELDS = ["id", "from", "to", "type", "lag", "key"] as const satisfies readonly (keyof PlainLink)[];
 /** The chart's names for the members of a task and of a link: the keys a `Fields` map may have. */
 export type TaskField = (typeof TASK_FIELDS)[number];

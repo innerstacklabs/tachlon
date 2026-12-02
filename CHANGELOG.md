@@ -7,6 +7,7 @@ What changed in each npm release, newest first. Each entry says what you must ch
 ### Breaking changes
 
 - **A schedule document saved with a task's resources (`resources` on a task) does not open in 0.6.0 or earlier, which refuse it as `tasks[n].resources: unknown key`.** A host that opens saved `.gantt` files with one of those versions updates it first; a document with no resource is saved as before and opens everywhere.
+- **A task's `resources` in the rows you give `mount`, `update`, `hostEdit` and `setData` is now read: it was a custom field, kept in your page and never read.** Give a list of names or `{ name, units }` (units a whole percent, 100 when left out); `update` and `setData` replace the task's whole list in place, `hostEdit` makes it one undo step, `fromTasks` and `toPlain` carry it, and any other shape is refused with its path. A host whose rows use `resources` for something else maps it with `fields`.
 
 ### New
 
