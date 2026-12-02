@@ -21,6 +21,7 @@ use baseline::read_baseline;
 use build::Build;
 use engine::TaskId;
 use finish_by::read_finish_by;
+pub(crate) use items::read_resources;
 use options::read_options;
 
 const TOP: [&str; 13] = [

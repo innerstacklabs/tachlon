@@ -77,6 +77,8 @@ export interface DocumentTask {
   label?: string;
   /** The bar's own color as `#rrggbb`, only when set. */
   color?: string;
+  /** The task's resources in order, only when it has one (decision 0010). */
+  resources?: { name: string; units: number }[];
   /** The host's own key for the task, only when set. */
   key?: string;
 }

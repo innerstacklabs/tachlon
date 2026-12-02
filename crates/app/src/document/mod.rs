@@ -14,6 +14,7 @@ mod read;
 mod write;
 
 pub use read::read;
+pub(crate) use read::read_resources;
 pub(crate) use write::live_order;
 pub use write::write;
 

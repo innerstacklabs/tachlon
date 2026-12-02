@@ -200,6 +200,7 @@ mod theme;
 mod undo_refused;
 mod update_actuals;
 mod update_differs;
+mod update_resources;
 mod update_tasks;
 mod what_moves;
 mod whatif;

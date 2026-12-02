@@ -78,7 +78,23 @@
         "actualStart": { "$ref": "#/$defs/date", "description": "When the task actually started. A date alone is the first working minute of that day." },
         "actualFinish": { "$ref": "#/$defs/date", "description": "When the task actually finished; needs actualStart. A date alone is the end of the last working minute of that day." },
         "remaining": { "type": "number", "minimum": 0, "description": "Work left, in the data's durationUnit; needs actualStart, and is not given with progress." },
-        "resume": { "$ref": "#/$defs/date", "description": "When paused work picks up again; needs actualStart." }
+        "resume": { "$ref": "#/$defs/date", "description": "When paused work picks up again; needs actualStart." },
+        "resources": {
+          "type": "array", "maxItems": 64,
+          "description": "The task's resources, in order: a name, or { name, units } with units a whole percent (100 when left out). No two entries have the same name (a schema cannot state it; validate() does). A summary task holds none; they are left out and named in leftOut.",
+          "items": {
+            "oneOf": [
+              { "type": "string", "minLength": 1, "maxLength": 100 },
+              {
+                "type": "object", "required": ["name"],
+                "properties": {
+                  "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+                  "units": { "type": "integer", "minimum": 1, "maximum": 1000 }
+                }
+              }
+            ]
+          }
+        }
       }
     },
     "link": {

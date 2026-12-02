@@ -6,7 +6,7 @@ import type { PlainLink, PlainTask } from "./plain.ts";
 /** The part of a saved document `toPlain` reads. */
 interface Saved {
   origin: number; data_date: number | null;
-  tasks: { name: string; code: string | null; parent: number | null; duration: number; progress: number; calendar: number; label?: string; color?: string; key?: string; snet: number | null; limit?: DocumentLimit; actual_start: number | null; actual_finish: number | null; remaining: number | null; wbs_code: string | null; activity_codes: unknown[] }[];
+  tasks: { name: string; code: string | null; parent: number | null; duration: number; progress: number; calendar: number; label?: string; color?: string; key?: string; resources?: { name: string; units: number }[]; snet: number | null; limit?: DocumentLimit; actual_start: number | null; actual_finish: number | null; remaining: number | null; wbs_code: string | null; activity_codes: unknown[] }[];
   links: { pred: number; succ: number; kind: PlainLink["type"]; lag: number; key?: string }[];
   calendars: unknown[];
   baseline: unknown;
@@ -63,6 +63,7 @@ export function toPlain(document: Saved, dates: readonly string[]): { tasks: Pla
     ...(task.label === undefined ? {} : { label: task.label }),
     ...(task.color === undefined ? {} : { color: task.color }),
     ...(task.key === undefined ? {} : { key: task.key }),
+    ...(task.resources === undefined ? {} : { resources: task.resources }),
   }));
   const links = document.links.map((link): PlainLink => ({ from: ids[link.pred]!, to: ids[link.succ]!, type: link.kind, lag: link.lag / WORKING_DAY, ...(link.key === undefined ? {} : { key: link.key }) }));
   const count = (test: (task: Saved["tasks"][number]) => boolean): number => document.tasks.filter(test).length;
