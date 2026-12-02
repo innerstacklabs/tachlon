@@ -131,7 +131,7 @@ function fine(f: Field, v: unknown): boolean {
     case "number":
       return typeof v === "number" && Number.isFinite(v) && (f.min === undefined || v >= f.min) && (f.max === undefined || v <= f.max);
     case "resources": { // decision 0017, rule 11: at most 64 entries, each a different name of 1 to 100 characters, units a whole percent from 1 to 1000
-      const entry = (e: unknown): { name?: unknown; units?: unknown } => (typeof e === "string" ? { name: e } : typeof e === "object" && e !== null && !Array.isArray(e) ? e : {});
+      const entry = (e: unknown): { name?: unknown; units?: unknown } => (typeof e === "string" ? { name: e } : typeof e === "object" && e !== null && !Array.isArray(e) && Object.keys(e).every((k) => k === "name" || k === "units") ? e : {});
       const names = Array.isArray(v) ? v.map((e) => entry(e).name) : [];
       const units = (e: unknown): unknown => entry(e).units;
       return Array.isArray(v) && v.length <= 64 && v.every((e, i) => typeof names[i] === "string" && names[i] !== "" && [...(names[i] as string)].length <= 100 && names.indexOf(names[i]) === i && (units(e) === undefined || (Number.isInteger(units(e)) && (units(e) as number) >= 1 && (units(e) as number) <= 1000)));
@@ -154,7 +154,7 @@ function problem(name: string, f: Field, v: unknown): Pick<PlainIssue, "expected
     case "text":
       return as("text");
     case "resources":
-      return as("a list of at most 64 resources, each a name or { name, units }, the names of 1 to 100 characters and all different, units a whole number from 1 to 1000");
+      return as("a list of at most 64 resources, each a name or { name, units } and no other key, the names of 1 to 100 characters and all different, units a whole number from 1 to 1000");
     case "date":
       return as("a date as YYYY-MM-DD or YYYY-MM-DDTHH:mm");
     case "type":

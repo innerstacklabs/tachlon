@@ -152,6 +152,24 @@ test("a summary, and a task that follows a task with no Activity ID, have no Pre
   await g.page.keyboard.press("Escape");
   await openDialog(g, 2);
   await expect(field(g.page, "predecessors")).toBeHidden();
+  await expect(field(g.page, "resources"), "a summary takes no resources of its own").toBeHidden();
+});
+
+test("the Resources field names a first resource as typed, refuses a bad list by name, and one Ctrl+Z removes it", async ({ g }) => {
+  const { row, task } = await leaf(g);
+  const typed = () => g.page.evaluate((t) => window.gantt!.app.task_resources_typed(t), task);
+  await openDialog(g, row);
+  await expect(field(g.page, "resources")).toHaveValue("");
+  await field(g.page, "resources").fill("Crew A, Crew A");
+  await g.page.getByRole("button", { name: "Save" }).click();
+  await expect(g.page.locator("#task-dialog-error")).toContainText("Resources:");
+  await field(g.page, "resources").fill('Crew A, "Smith, J" [50%]');
+  await g.page.getByRole("button", { name: "Save" }).click();
+  await closed(g);
+  expect(await typed()).toBe('Crew A, "Smith, J" [50%]');
+  await g.page.keyboard.press("Control+z");
+  await g.nextFrame(2);
+  expect(await typed(), "one undo removes the whole list").toBe("");
 });
 
 test("without Activity IDs the dialog has no Predecessors field", async ({ g }) => {

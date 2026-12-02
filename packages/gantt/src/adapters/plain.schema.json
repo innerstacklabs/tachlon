@@ -86,7 +86,7 @@
             "oneOf": [
               { "type": "string", "minLength": 1, "maxLength": 100 },
               {
-                "type": "object", "required": ["name"],
+                "type": "object", "required": ["name"], "additionalProperties": false,
                 "properties": {
                   "name": { "type": "string", "minLength": 1, "maxLength": 100 },
                   "units": { "type": "integer", "minimum": 1, "maximum": 1000 }

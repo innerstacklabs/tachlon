@@ -9,7 +9,7 @@ use engine::TaskId;
 
 /// The fields the dialog sends and the label a refusal names, in the order their edits run: a name
 /// first, since an edit that moves nothing ends the change summary of the one before it.
-pub const TASK_FIELDS: [(&str, &str); 12] = [
+pub const TASK_FIELDS: [(&str, &str); 13] = [
     ("name", "Name"),
     ("duration", "Duration"),
     ("start", "Start"),
@@ -22,6 +22,7 @@ pub const TASK_FIELDS: [(&str, &str); 12] = [
     ("actual_finish", "Actual finish"),
     ("remaining", "Remaining"),
     ("predecessors", "Predecessors"),
+    ("resources", "Resources"),
 ];
 
 impl Session {
@@ -49,6 +50,7 @@ impl Session {
             ),
             "percent" => Some(self.plan_percent_text(task, typed).map_err(self.said())?)
                 .filter(|edit| !self.is_unstarted_zero(edit)),
+            "resources" => self.plan_resources_text(task, typed).map_err(self.said())?,
             _ => Some(
                 self.plan_progress_field_text(task, key, typed)
                     .map_err(self.said())?,

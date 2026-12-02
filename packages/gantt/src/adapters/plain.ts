@@ -128,7 +128,7 @@ export function fromTasks(data: { tasks: PlainTask[]; links?: PlainLink[]; proje
   let noDuration = 0;
   let summaryValues = 0;
   let summaryCrews = 0;
-  const date =(text: string | undefined, field: string, id: string): number | null => {
+  const date = (text: string | undefined, field: string, id: string): number | null => {
     if (text === undefined) return null;
     const minutes = minutesOf(text);
     if (minutes === null) throw new Error(`DHTMLX data: task ${id}: ${field} ${JSON.stringify(text)} is not a date (read YYYY-MM-DD HH:mm and DD-MM-YYYY HH:mm)`);
