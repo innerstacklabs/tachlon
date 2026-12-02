@@ -38,3 +38,20 @@ fn the_readers_note_about_the_assignments_is_not_listed_as_left_out() {
     assert!(left_out.iter().all(|line| !line.contains("resource")));
     assert!(left_out.iter().any(|line| line.ends_with("another note")));
 }
+
+#[test]
+fn two_names_that_clean_to_one_are_one_assignment_with_the_units_added_and_clamped() {
+    let mut read = parse_mspdi(FILE).expect("reads");
+    read.tasks[0].resource_names = vec![
+        ("Crew\u{1}".to_owned(), 40),
+        ("Crew\u{2}".to_owned(), 30),
+        ("Big\u{1}".to_owned(), 700),
+        ("Big\u{2}".to_owned(), 700),
+    ];
+    let text = String::from_utf8(export_mspdi(&read).expect("writes").bytes).expect("UTF-8");
+    let back = parse_mspdi(&text).expect("reads back");
+    assert_eq!(
+        held(&back)[0],
+        [("Crew".to_owned(), 70), ("Big".to_owned(), 1000)]
+    );
+}

@@ -6,6 +6,9 @@ use std::collections::HashMap;
 use super::Plan;
 use super::xml::{Xml, clean};
 
+/// The most units one assignment holds, a whole percent (decision 0017, rule 11).
+const MAX_UNITS: u32 = 1000;
+
 /// The units the reader takes as a whole percent: `50` is `0.5`.
 fn units_text(percent: u32) -> String {
     (f64::from(percent) / 100.0).to_string()
@@ -15,13 +18,14 @@ fn units_text(percent: u32) -> String {
 pub(super) fn write(xml: &mut Xml, plan: &Plan<'_>, left_out: &mut Vec<String>) {
     let mut names: Vec<String> = Vec::new();
     let mut uids: HashMap<String, usize> = HashMap::new();
-    let mut assignments = Vec::new();
+    let mut assignments: Vec<(u32, usize, u32)> = Vec::new();
     let mut cleaned = 0;
     for &index in &plan.live {
         let (Some(task), Some(&task_uid)) = (plan.imported.tasks.get(index), plan.uids.get(index))
         else {
             continue;
         };
+        let first = assignments.len();
         for (name, units) in &task.resource_names {
             let (name, changed) = clean(name);
             cleaned += usize::from(changed);
@@ -33,7 +37,10 @@ pub(super) fn write(xml: &mut Xml, plan: &Plan<'_>, left_out: &mut Vec<String>) 
                 names.push(name);
                 next
             });
-            assignments.push((task_uid, uid, *units));
+            match assignments[first..].iter_mut().find(|a| a.1 == uid) {
+                Some(same) => same.2 = (same.2 + units).min(MAX_UNITS),
+                None => assignments.push((task_uid, uid, *units)),
+            }
         }
     }
     if cleaned > 0 {
