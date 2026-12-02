@@ -1,4 +1,5 @@
 [
+  { "version": "0.7.0", "date": "Dec 2, 2026", "changelog": "3c350f4dee88dbf6f4519c75194b85b206c0c33ea3429389953bebc63687c8eb" },
   { "version": "0.6.0", "date": "Dec 1, 2026", "changelog": "385aa2c4bf0e6ac922bd9b213eb1dd25c4080da3adb99860ea88ee8e55dad558" },
   { "version": "0.5.0", "date": "Nov 22, 2026", "changelog": "aa5385f5e15889b34d7b1696a4a5808df2c0ec5453f4ae8f492e66ab365ee4cb" },
   { "version": "0.4.0", "date": "Nov 19, 2026", "changelog": "2da13c33d4af27fe36588cce6d53c326070cf80141c80dbd141bc2933f6cdf14" },
