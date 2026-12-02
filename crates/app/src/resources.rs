@@ -18,7 +18,8 @@ pub(crate) fn resources_json(list: &[Assigned]) -> String {
     format!("[{}]", list.iter().map(entry).collect::<Vec<_>>().join(","))
 }
 
-/// The units of every resource an MS Project file gives a task today.
+/// The units of a resource that states none: an MS Project assignment with no `Units`, and a name
+/// given as text alone.
 pub const FULL_UNITS: u16 = 100;
 
 /// `names` as resources at [`FULL_UNITS`].

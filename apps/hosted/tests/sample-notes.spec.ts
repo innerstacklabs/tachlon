@@ -77,7 +77,7 @@ for (const id of ["medium-5k", "large-50k"]) {
 test("office-fitout opens with the reader's one note, about its crews' assignments, kept out of the toolbar", async ({ page }) => {
   const sample = await openSample(page, "office-fitout");
   // 50 activities less the 3 milestones have a crew; the note is the reader's line as it stands on main (the names are read but not shown yet).
-  expect(await page.evaluate(() => window.gantt!.unsupported!)).toEqual(["47 tasks have resource assignments; only the resource names were read, and no dates are affected."]);
+  expect(await page.evaluate(() => window.gantt!.unsupported!)).toEqual(["47 tasks have resource assignments; only the resource names and units were read, and no dates are affected."]);
   expect(sample.expectedNotes, "the build marks it expected").toEqual(["47 tasks have resource assignments"]);
   await expect(page.locator("#import-notes"), "the toolbar has no notice").toBeHidden();
 });

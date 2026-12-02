@@ -1,18 +1,36 @@
-//! The resource assignments of an MS Project file: the names kept on each task, and the one note
-//! for them.
+//! The resource assignments of an MS Project file: the names and units kept on each task, and the
+//! one note for them.
 
 use std::collections::HashMap;
 
-use crate::ImportedTask;
 use crate::dom::Node;
-use crate::fields::optional_i64;
+use crate::fields::{invalid, optional_i64};
+use crate::{ImportError, ImportedTask};
 
-/// Set `resource_names` on each task in `assigned` (its `TaskUID` and the `ResourceUID` of each
-/// of its assignments): the `Name` of the `Resource` with that `UID` in `root`'s `Resources`.
-/// A resource with no name, no readable `UID` or none listed adds no name.
+/// The units of an `Assignment` as a whole percent: its `Units` (`0.5` is 50), rounded and below 0
+/// read as 0; 100 when it writes none.
+#[expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "rounded and clamped to 0..=u32::MAX first"
+)]
+pub(crate) fn units(assignment: &Node) -> Result<u32, ImportError> {
+    let text = (assignment.child_text("Units")).filter(|text| !text.is_empty());
+    let Some(text) = text else { return Ok(100) };
+    match text.parse::<f64>() {
+        Ok(fraction) if fraction.is_finite() => {
+            Ok((fraction * 100.0).round().clamp(0.0, f64::from(u32::MAX)) as u32)
+        }
+        _ => Err(invalid("Units", text)),
+    }
+}
+
+/// Set `resource_names` on each task in `assigned` (its `TaskUID`, and the `ResourceUID` and units of
+/// each of its assignments): the `Name` of the `Resource` with that `UID` in `root`'s `Resources`.
+/// A resource with no name, no readable `UID` or none listed adds none.
 pub(crate) fn name_tasks(
     tasks: &mut [ImportedTask],
-    assigned: &HashMap<u32, Vec<i64>>,
+    assigned: &HashMap<u32, Vec<(i64, u32)>>,
     root: &Node,
 ) {
     if assigned.is_empty() {
@@ -34,8 +52,7 @@ pub(crate) fn name_tasks(
         if let Some(uids) = assigned.get(&task.uid) {
             task.resource_names = uids
                 .iter()
-                .filter_map(|uid| names.get(uid))
-                .map(|name| (*name).to_owned())
+                .filter_map(|(uid, units)| Some(((*names.get(uid)?).to_owned(), *units)))
                 .collect();
         }
     }
@@ -49,6 +66,6 @@ pub(crate) fn note(tasks: usize) -> String {
         ("tasks", "have")
     };
     format!(
-        "{tasks} {noun} {verb} resource assignments; only the resource names were read, and no dates are affected."
+        "{tasks} {noun} {verb} resource assignments; only the resource names and units were read, and no dates are affected."
     )
 }

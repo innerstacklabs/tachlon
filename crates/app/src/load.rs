@@ -41,7 +41,7 @@ pub struct Loaded {
     /// The MS Project deadline per task in file order, `None` for a task with none; display only.
     /// Install it with [`Session::with_deadlines`](crate::Session::with_deadlines).
     pub deadlines: Vec<Option<engine::Instant>>,
-    /// The resource names per task in file order, empty for a task with none; display only.
+    /// The resources (name and units) per task in file order, empty for a task with none.
     /// Install it with [`Session::with_assignments`](crate::Session::with_assignments).
     pub resources: Vec<Vec<crate::Assigned>>,
     /// The file's own baseline (MS Project's Baseline 0), when a task states one; install it with
@@ -237,7 +237,14 @@ pub fn load_bytes(
     let deadlines = tasks.iter().map(|task| task.deadline).collect();
     let (resources, resource_notes) = crate::resources::fit_resources(
         (tasks.iter())
-            .map(|task| crate::resources::full_units(task.resource_names.clone()))
+            .map(|task| {
+                (task.resource_names.iter())
+                    .map(|(name, units)| crate::Assigned {
+                        name: name.clone(),
+                        units: u16::try_from(*units).unwrap_or(u16::MAX),
+                    })
+                    .collect()
+            })
             .collect(),
     );
     let baseline = file_baseline(&tasks);

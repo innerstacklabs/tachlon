@@ -134,10 +134,11 @@ pub struct ImportedTask {
     /// always for XER tasks. No date follows from it yet.
     pub deadline: Option<Instant>,
     /// The names of the people or crews assigned to the task, once each, in the order the file
-    /// lists its assignments: the `Name` of each MS Project `Resource` that an `Assignment` of
-    /// the task points at. A resource with no name, or one the file does not list, is left out.
+    /// lists its assignments, each with the assignment's `Units` as a whole percent (`0.5` is 50;
+    /// 100 when the file writes none): the `Name` of each MS Project `Resource` that an `Assignment`
+    /// of the task points at. A resource with no name, or one the file does not list, is left out.
     /// Empty for XER tasks and for a task with no assignment. No date follows from it.
-    pub resource_names: Vec<String>,
+    pub resource_names: Vec<(String, u32)>,
 }
 
 /// One activity code assigned to a task: the code type's name (`Discipline`) and the code's value

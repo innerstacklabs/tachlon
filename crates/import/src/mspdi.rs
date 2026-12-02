@@ -93,8 +93,9 @@ struct Build {
     data_date: Option<i64>,
     calendars: Calendar,
     tasks: Tasks,
-    /// Each assigned task's `TaskUID`, with the `ResourceUID` of its assignments in file order.
-    assigned: HashMap<u32, Vec<i64>>,
+    /// Each assigned task's `TaskUID`, with the `ResourceUID` and units (a whole percent) of its
+    /// assignments in file order.
+    assigned: HashMap<u32, Vec<(i64, u32)>>,
     /// A calendar came after a task or an assignment.
     late_calendar: bool,
 }
@@ -210,20 +211,23 @@ impl Build {
     }
 
     fn assignment(&mut self, node: &Node) {
-        let read = || -> Result<Option<(u32, i64)>, ImportError> {
+        let read = || -> Result<Option<(u32, i64, u32)>, ImportError> {
             let Some(task_uid) = optional_u32(node, "TaskUID")? else {
                 return Ok(None);
             };
             let Some(resource_uid) = optional_i64(node, "ResourceUID")? else {
                 return Ok(None);
             };
-            Ok((resource_uid != -65535).then_some((task_uid, resource_uid)))
+            if resource_uid == -65535 {
+                return Ok(None);
+            }
+            Ok(Some((task_uid, resource_uid, resources::units(node)?)))
         };
         match read() {
-            Ok(Some((task_uid, resource_uid))) => {
+            Ok(Some((task_uid, resource_uid, units))) => {
                 let resources = self.assigned.entry(task_uid).or_default();
-                if !resources.contains(&resource_uid) {
-                    resources.push(resource_uid);
+                if !resources.iter().any(|(uid, _)| *uid == resource_uid) {
+                    resources.push((resource_uid, units));
                 }
             }
             Ok(None) => {}
