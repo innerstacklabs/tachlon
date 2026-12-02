@@ -31,6 +31,8 @@ fn open() -> Session {
         loaded.meta,
         clock,
     )
+    .with_outline(loaded.outline)
+    .expect("the outline holds")
     .with_origin(loaded.origin)
     .with_assignments(loaded.resources)
 }
@@ -83,4 +85,18 @@ fn the_list_column_joins_a_tasks_names_and_shows_only_for_a_file_that_names_one(
     assert!(!unnamed.has_resources(), "an empty name is no name");
     let skipped = open().with_resources(vec![vec![String::new(), "Ana".to_string()]]);
     assert_eq!(skipped.task_resources_text(0), "Ana");
+}
+
+#[test]
+fn deleting_the_only_task_with_a_resource_takes_the_column_away() {
+    let mut session = open();
+    assert!(session.has_resources());
+    session.select_task(0);
+    session.delete_selected().expect("the task deletes");
+    assert!(
+        !session.has_resources(),
+        "a deleted task's names do not count"
+    );
+    assert!(session.undo().expect("undoes"));
+    assert!(session.has_resources(), "the undone delete brings it back");
 }

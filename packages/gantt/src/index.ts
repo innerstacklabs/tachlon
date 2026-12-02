@@ -143,6 +143,7 @@ export async function mount(root: HTMLDivElement, options: MountOptions<Fields |
   const { keys, newKey, baselines, baseline } = options;
   const mistake = !hasSave(save) || schedule !== undefined || options.document !== undefined ? undefined : keyMistake("task", given.tasks.rows && names.tasks.rows(given.tasks.rows)) ?? keyMistake("link", given.links.rows && names.links.rows(given.links.rows));
   if (mistake !== undefined || (keys !== undefined && keys !== "chart" && keys !== "server")) throw new MountError("schedule", mistake ?? `keys is "chart" or "server", not ${JSON.stringify(keys)}.`);
+  if ((baselines as unknown) === null) throw new MountError("schedule", "baselines is a list of { name, records }, not null: leave it out for none.");
   const start = (source: StartSource, run: Run): Promise<Started> => {
     const again = measured && schedule !== undefined && source !== undefined && "document" in source;
     const from = again ? schedule : (source ?? plain);

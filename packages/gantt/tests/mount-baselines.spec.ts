@@ -38,6 +38,11 @@ test("an empty name and an unknown choice reject mount with a MountError", async
   expect(await reject({ baselines: [early], baseline: "zz" })).toMatch(/^MountError schedule: .*unknownBaseline/);
   expect(await reject({ baselines: [early], baseline: "" })).toMatch(/^MountError schedule: .*badValue of name/);
 });
+test("baselines null from untyped JavaScript rejects mount with a MountError", async ({ page }) => {
+  await open(page);
+  const rejected = await page.evaluate((o) => (window as unknown as Win).__host.mount(o).then(() => "mounted", (e: Error & { stage: string }) => `${e.name} ${e.stage}: ${e.message}`), { tasks: TASKS, baselines: null });
+  expect(rejected).toMatch(/^MountError schedule: baselines is a list/);
+});
 /** Mount on WebGPU with both baselines, clear and save if `clear`, make the next frame fail, and read the chart once it draws on WebGL2. */
 async function restarted(page: Page, clear: boolean) {
   await open(page);

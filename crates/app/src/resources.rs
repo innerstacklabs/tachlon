@@ -112,8 +112,15 @@ impl Session {
             .join(", ")
     }
 
-    /// Whether any task has a resource name, deleted or not, so the column stays while a file is open.
+    /// Whether any live task has a resource name; a deleted task's resources do not keep the column.
     pub fn has_resources(&self) -> bool {
-        self.resources.iter().flatten().any(|a| !a.name.is_empty())
+        (self.resources.iter().enumerate()).any(|(slot, list)| {
+            #[expect(
+                clippy::cast_possible_truncation,
+                reason = "a slot index of the task list, which Schedule::add_task already casts to a u32 id"
+            )]
+            let live = self.is_live(TaskId(slot as u32));
+            live && list.iter().any(|a| !a.name.is_empty())
+        })
     }
 }
