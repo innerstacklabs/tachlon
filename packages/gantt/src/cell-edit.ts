@@ -13,8 +13,8 @@ interface CellEditor {
   error: HTMLDivElement | null;
 }
 
-/** The columns a cell edit opens on: the name, the duration, the start, the finish, the predecessors (while the ID column shows) and, while the table shows them, five progress cells (gs#703), named by their class. */
-export type EditField = "name" | "dur" | "start" | "finish" | "pred" | "actual-start" | "actual-finish" | "remaining" | "percent" | "physical";
+/** The columns a cell edit opens on: the name, the duration, the start, the finish, the predecessors (while the ID column shows), the resources (while the Resources column shows) and, while the table shows them, five progress cells (gs#703), named by their class. */
+export type EditField = "name" | "dur" | "start" | "finish" | "pred" | "actual-start" | "actual-finish" | "remaining" | "percent" | "physical" | "resources";
 /** The progress cells' field names for `App.set_progress_field`. */
 const PROGRESS_FIELD: Partial<Record<EditField, string>> = { "actual-start": "actual_start", "actual-finish": "actual_finish", remaining: "remaining", percent: "percent", physical: "physical" };
 /** The key of the name a screen reader says for each editable column (`field-names.ts`). */
@@ -29,8 +29,9 @@ const FIELD_KEY: Record<EditField, string> = {
   remaining: "remaining",
   percent: "percent",
   physical: "physical",
+  resources: "resources",
 };
-const EDITABLE = ["name", "dur", "start", "finish", "pred", "actual-start", "actual-finish", "remaining", "percent", "physical"] as const satisfies readonly EditField[];
+const EDITABLE = ["name", "dur", "start", "finish", "pred", "actual-start", "actual-finish", "remaining", "percent", "physical", "resources"] as const satisfies readonly EditField[];
 const EDITABLE_SELECTOR = EDITABLE.map((field) => `.${field}`).join(", ");
 const fieldOf = (cell: Element): EditField | undefined => EDITABLE.find((field) => cell.classList.contains(field));
 
@@ -103,6 +104,8 @@ export function installCellEdit( // oxlint-disable-line max-lines-per-function -
     const field: EditField = fieldOf(cell) ?? "dur";
     // A summary has no links of its own, and a task that follows a task with no ID has a list the cell cannot show: an edit would drop that link.
     if (field === "pred" && (row.dataset.kind !== "0" || app.predecessors_text(task) === undefined)) return;
+    // A summary takes no resources of its own.
+    if (field === "resources" && row.dataset.kind !== "0") return;
     const original = cell.textContent ?? "";
     const input = document.createElement("input");
     input.className = "cell-edit";
@@ -113,6 +116,7 @@ export function installCellEdit( // oxlint-disable-line max-lines-per-function -
       field === "name" ? app.task_label(task)
       : field === "dur" ? app.task_duration(task)
       : field === "pred" ? (app.predecessors_text(task) ?? "")
+      : field === "resources" ? app.task_resources_typed(task)
       : field === "remaining" ? app.task_remaining(task)
       : field === "percent" ? app.task_percent(task)
       : field === "physical" ? app.task_physical(task)
@@ -161,6 +165,7 @@ export function installCellEdit( // oxlint-disable-line max-lines-per-function -
           if (note !== "") throw new Error(note);
         } else if (field === "finish") app.set_finish_text(task, input.value);
         else if (field === "pred") app.set_predecessors_text(task, input.value);
+        else if (field === "resources") app.set_task_fields(task, { resources: input.value });
         else if (field === "name") app.rename_task(task, input.value);
         else app.set_duration(task, input.value);
         endEdit(current);
@@ -175,7 +180,7 @@ export function installCellEdit( // oxlint-disable-line max-lines-per-function -
         error.setAttribute("role", "alert");
         error.textContent = message;
         // The list sits far right: the reason starts under its cell, not at the row's edge, which a sideways scroll leaves off screen.
-        if (field === "pred") Object.assign(error.style, { insetInlineStart: "auto", left: `${cell.offsetLeft}px` });
+        if (field === "pred" || field === "resources") Object.assign(error.style, { insetInlineStart: "auto", left: `${cell.offsetLeft}px` });
         row.append(error);
         current.error = error;
       }
