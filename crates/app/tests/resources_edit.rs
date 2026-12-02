@@ -182,6 +182,28 @@ fn the_dialog_sets_a_name_and_resources_as_one_undo_step_the_host_saves() {
 }
 
 #[test]
+fn a_duration_saved_with_resources_keeps_the_durations_change_summary() {
+    let linked = || {
+        let mut s = open();
+        let link = Edit::AddLink {
+            pred: KEEL,
+            succ: DECK,
+            kind: engine::LinkType::FS,
+            lag: 0,
+        };
+        s.edit(link).unwrap();
+        s
+    };
+    let (mut both, mut alone) = (linked(), linked());
+    both.set_task_fields(KEEL, &[("duration", "16h"), ("resources", "Crew C")])
+        .unwrap();
+    alone.set_task_fields(KEEL, &[("duration", "16h")]).unwrap();
+    let text = |s: &Session| s.move_report().map(|report| report.text.clone());
+    assert!(text(&alone).is_some(), "the duration moved dates");
+    assert_eq!(text(&both), text(&alone));
+}
+
+#[test]
 fn the_dialog_refuses_resources_by_name_and_puts_back_the_fields_before_them() {
     let mut s = open();
     let held = |s: &Session| {
