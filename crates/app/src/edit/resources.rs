@@ -17,6 +17,18 @@ impl Session {
         self.edit(Edit::SetResources { task, resources })
     }
 
+    /// The edit [`Session::set_resources_text`] would run for `text`, `None` for the list the task holds.
+    pub(crate) fn plan_resources_text(
+        &self,
+        task: TaskId,
+        text: &str,
+    ) -> Result<Option<Edit>, EditError> {
+        let resources = parse_resources(text)?;
+        fits(&resources)?;
+        let edit = Edit::SetResources { task, resources };
+        Ok((!self.is_unchanged_resources(&edit)).then_some(edit))
+    }
+
     /// `task`'s resources as [`Session::set_resources_text`] reads them: each name, then
     /// `[units%]` unless 100, joined with `, `; a name with `,` `[` `]` or `"`, or with space at an
     /// end, is in double quotes, each `"` doubled.

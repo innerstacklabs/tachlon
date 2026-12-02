@@ -58,6 +58,11 @@ impl App {
         self.session.task_resources_text(i)
     }
 
+    /// Task `i`'s resources as the task dialog types them (`Crew A, "Smith, J" [50%]`), or an empty string for a task with none, a summary or a task that is absent.
+    pub fn task_resources_typed(&self, i: u32) -> String {
+        self.session.typed_resources(TaskId(i))
+    }
+
     /// Whether any task of the open schedule has a resource name. The table shows the Resources column only then.
     pub fn has_resources(&self) -> bool {
         self.session.has_resources()

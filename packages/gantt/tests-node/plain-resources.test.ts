@@ -26,7 +26,7 @@ test("a summary task's list is left out and named", () => {
 
 test("a list that breaks a limit is named by the task's path, and one that keeps them is not", () => {
   const issues = (resources: unknown) => { const v = validate({ tasks: [task(1, { resources })] }); return v.ok ? [] : v.issues.map((i) => i.path); };
-  const bad: unknown[] = ["Crew A", [""], [3], [{}], [{ name: "A", units: 0 }], [{ name: "A", units: 1001 }], [{ name: "A", units: 50.5 }], ["A", { name: "A" }], ["y".repeat(101)], Array.from({ length: 65 }, (_, i) => `R${i}`), null];
+  const bad: unknown[] = ["Crew A", [""], [3], [{}], [{ name: "A", units: 0 }], [{ name: "A", units: 1001 }], [{ name: "A", units: 50.5 }], [{ name: "A", note: "x" }], ["A", { name: "A" }], ["y".repeat(101)], Array.from({ length: 65 }, (_, i) => `R${i}`), null];
   for (const resources of bad) expect(issues(resources), JSON.stringify(resources)).toEqual(["tasks[0].resources"]);
   for (const resources of [[], ["y".repeat(100)], Array.from({ length: 64 }, (_, i) => `R${i}`), [{ name: "A", units: 1000 }, "B"]]) expect(issues(resources)).toEqual([]);
 });
