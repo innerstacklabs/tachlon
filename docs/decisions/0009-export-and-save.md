@@ -67,6 +67,8 @@ Superseded by gs#1044: Tachlon became closed source (2026-10-31); decision 0014 
    - J9 acceptance ("save then open gives the same document byte for byte on a second save") becomes a test of this record: write, read, write again gives the same bytes (plan round-trip test R1).
    - The browser-storage copy of J9 step 1 is not decided here (story 10 is held on gs#704). If it is built, the recommendation is that it stores the same bytes an export writes.
 
+7. **Resources in an export** (product owner, 2026-12-01, tl#329; choice 9 of the plan). An MS Project save writes each task's resource names and units: one `Resource` for each distinct name, and an `Assignment` for each name on a task, with its `Units`. The reader reads `Units` back; a `Units` value that decision 0017 cannot hold (a whole percent from 1 to 1000) is rounded or clamped when read, and a note counts it. The reader's note that an assignment's names and units were read is not listed as left out of that file, which carries them. A P6 save writes no resources and adds one line to what it leaves out, `the resources on N tasks are not written`, only when a task has some.
+
 ## Consequences
 
 - If karpathy rules as recommended: stories 2 to 8 of the plan have their assertions. Story 2 keeps the source (header, encoding, line ending, unmodelled tables, unmapped cells of the modelled tables). The XER writer and its row writer follow items 1 and 3. Story 5 asserts item 4's IDs. Item 5 needs no engine change. Story 9 follows item 6.
