@@ -3,9 +3,9 @@
 use crate::Session;
 use crate::document::live_order;
 
-/// One line for each of the activity codes, baselines and deadlines the live tasks hold, with the
-/// number of tasks that hold it; none for a kind the schedule lacks. The writer carries none of
-/// them (docs/IMPORT.md, "What an open keeps and drops").
+/// One line for each of the activity codes, baselines, deadlines and resources the live tasks hold,
+/// with the number of tasks that hold it; none for a kind the schedule lacks. The writer carries
+/// none of them (docs/IMPORT.md, "What an open keeps and drops").
 pub fn xer_left_out(session: &Session) -> Vec<String> {
     let tasks = live_order(session);
     let count = |has: &dyn Fn(engine::TaskId) -> bool| tasks.iter().filter(|&&t| has(t)).count();
@@ -19,6 +19,7 @@ pub fn xer_left_out(session: &Session) -> Vec<String> {
             count(&|t| session.baseline().is_some_and(|b| b.task(t).is_some())),
         ),
         ("deadlines", count(&|t| session.deadline(t).is_some())),
+        ("resources", count(&|t| !session.resources(t).is_empty())),
     ];
     (kinds.into_iter())
         .filter(|&(_, n)| n > 0)

@@ -51,7 +51,7 @@ pub fn export_xer(session: &Session, extras: &Extras<'_>) -> Result<Exported, Im
 }
 
 /// The session as an MS Project XML file: the live tasks in outline order with their names,
-/// durations, outline levels, links, calendars, progress, baseline and deadline, as edited. Each task's
+/// durations, outline levels, links, calendars, progress, baseline, deadline and resources (names and units), as edited. Each task's
 /// `UID` is its id in the session plus one, so a deleted task leaves a gap and nothing is
 /// renumbered. No task writes a start or finish date: MS Project calculates them from the
 /// durations and links. A started task writes its actual start and remaining work, and a finished
@@ -277,6 +277,9 @@ fn imported(
                 activity_codes: meta.activity_codes.clone(),
                 wbs_code: meta.wbs_code.clone(),
                 deadline: session.deadline(old),
+                resource_names: (session.resources(old).iter())
+                    .map(|a| (a.name.clone(), u32::from(a.units)))
+                    .collect(),
                 // An export states no file start, file finish or floor.
                 ..ImportedTask::default()
             }

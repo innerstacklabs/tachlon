@@ -3,7 +3,7 @@
 //! The writer holds only what the project holds. It writes the project start, the status date,
 //! the calendars, and for each task its name, outline level, `Summary`, duration, milestone,
 //! start-no-earlier-than, calendar, WBS code, percent complete, the file's own start and finish
-//! and its baseline, with each link's type and lag. Everything else comes back in
+//! and its baseline, with each link's type and lag, and its resource names and units. Everything else comes back in
 //! [`Exported::left_out`]. Reading the written file gives the same schedule, tasks, links,
 //! calendars and dates (`crates/import/tests/mspdi_export.rs`). That MS Project itself opens the
 //! file is not tested here: a person with a copy has to check it.
@@ -16,6 +16,7 @@ use xml::{Xml, stamp};
 
 mod calendars;
 mod constraint;
+mod resources;
 mod tasks;
 mod xml;
 
@@ -212,10 +213,12 @@ pub fn export_mspdi(imported: &Imported) -> Result<Exported, ImportError> {
     }
     calendars::write(&mut xml, &imported.schedule, imported.origin_day)?;
     write_tasks(&mut xml, &plan, &mut left_out)?;
+    resources::write(&mut xml, &plan, &mut left_out);
     xml.close("Project");
 
     left_out.extend(
         (imported.unsupported.iter())
+            .filter(|line| !crate::resources::is_note(line))
             .map(|line| format!("not in the project, left out by the reader: {line}")),
     );
     Ok(Exported {

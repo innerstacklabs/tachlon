@@ -79,6 +79,7 @@ mod duration_relative;
 mod edit;
 mod explain;
 mod export_mspdi;
+mod export_resources;
 mod export_xer;
 mod filter;
 mod filter_code;

@@ -58,6 +58,15 @@ pub(crate) fn name_tasks(
     }
 }
 
+/// Whether `line` is [`note`] for some count: the writer keeps what it says was read, so it does not
+/// list it as left out.
+pub(crate) fn is_note(line: &str) -> bool {
+    (line
+        .split_once(' ')
+        .and_then(|(count, _)| count.parse().ok()))
+    .is_some_and(|n| line == note(n))
+}
+
 /// The note for the `tasks` tasks that have a resource assignment, however many there are.
 pub(crate) fn note(tasks: usize) -> String {
     let (noun, verb) = if tasks == 1 {
