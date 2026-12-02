@@ -50,7 +50,7 @@ Check: resize the window or the pane. Passes when the chart fills its element at
 
 ### 6. Records to tasks and links
 
-Map each of your records to `{ id, name, start, duration, parent }` and each dependency to `{ from, to }`, and pass them as `tasks` and `links`. `id` is a handle that exists inside one payload (`parent`, `from` and `to` name it); your own durable identity goes in `key`, which the chart never fills from `id` (decision 0016, item 8). A date is `YYYY-MM-DD` or `YYYY-MM-DDTHH:mm`, with no zone. If you store durations in hours or minutes, set `durationUnit`.
+Map each of your records to `{ id, name, start, duration, parent }` and each dependency to `{ from, to }`, and pass them as `tasks` and `links`. `id` is a handle that exists inside one payload (`parent`, `from` and `to` name it); your own durable identity goes in `key`, which the chart never fills from `id` (decision 0016, item 8). A date is `YYYY-MM-DD` or `YYYY-MM-DDTHH:mm`, with no zone. If you store durations in hours or minutes, set `durationUnit`. If you store baselines, pass them as `baselines` (`{ name, records }`, records as `setBaseline` reads them) and the name to compare against as `baseline`.
 
 Check: call `validate(data)` on the data, then `mount`. Passes when `validate` lists nothing, `mount` resolves, and each of your records is a row.
 

@@ -62,6 +62,12 @@ test("describe options lists density with its three names and its default", () =
   assert.match(describe("options").out, /- `density`[^]*?Default: `"normal"`\./);
 });
 
+test("describe options lists baselines and baseline, and the fit steps name them", () => {
+  const { items } = JSON.parse(describe("options", "--json").out) as { items: Item[] };
+  for (const name of ["baselines", "baseline"]) assert.ok(items.some((i) => i.name === name), `${name} is an option`);
+  assert.match(describe("fit").out, /`baselines`[^]*`baseline`/);
+});
+
 test("describe with no topic lists the topics, and an unknown topic is exit 2 with the topics listed", () => {
   const list = describe();
   assert.equal(list.code, 0);

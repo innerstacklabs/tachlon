@@ -36,6 +36,16 @@ test("the component passes `locale` and `density` to mount, and mounts again whe
   expect.soft(await page.evaluate("rows(\"roomy\")"), "a new density mounts it again").toEqual(["-", "-", "-", "compact", "roomy"]);
 });
 
+test("the component passes `baselines` and `baseline` to mount, and mounts again when either changes", async ({ page }) => {
+  const base = server.resolvedUrls!.local[0]!;
+  await page.route(`${base}host.html`, (route) => route.fulfill({ contentType: "text/html", body: HOST }));
+  await page.goto(`${base}host.html`);
+  await page.waitForFunction("window.start");
+  await page.evaluate("start()");
+  await page.evaluate("chosen(\"a\", [{ name: \"a\", records: [] }])"), await page.evaluate("chosen(\"b\")");
+  expect(await page.evaluate("chosen(\"b\", [{ name: \"c\", records: [] }])"), "both reach mount; a new choice and a new array each mount again").toEqual([["-", "-"], ["a", "a"], ["a", "b"], ["c", "b"]]);
+});
+
 test("the component passes `mustFinishBy` to mount, and mounts again when it changes", async ({ page }) => {
   const base = server.resolvedUrls!.local[0]!;
   await page.route(`${base}host.html`, (route) => route.fulfill({ contentType: "text/html", body: HOST }));

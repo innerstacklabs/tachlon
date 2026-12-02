@@ -116,6 +116,10 @@ export interface MountOptions<F extends Fields | undefined = undefined> {
   /** How tall the rows are: `"compact"` (20 px), `"normal"` (24 px) or `"roomy"` (40 px). The bars, the table's rows, hit testing, keyboard paging and print follow one height, which the chart writes on the root as `--gantt-row-h` for the host's own layout. Read once, when the chart starts: to change it, mount again. Any other value rejects `mount` with a `RangeError` before it touches the root.
    * @defaultValue `"normal"` */
   density?: "compact" | "normal" | "roomy";
+  /** Named sets of dates the chart holds from its first frame, each as `setBaseline(records, name)` would hold it, with no undo step and no unsaved mark: `name` is a text of at least one character and `records` are read as `setBaseline` reads them. A name or a record `setBaseline` refuses rejects `mount` with a `MountError`. Baselines a file or document holds stay, and one under the same name is replaced. A chart that starts again on WebGL2 keeps what it holds. */
+  baselines?: readonly { name: string; records: readonly { key: string; start: string; finish: string }[] }[];
+  /** The name of the held baseline the chart compares against: one of `baselines`, or one a file or document holds. Without it the last one in `baselines` is compared. A name that names none held rejects `mount` with a `MountError`. */
+  baseline?: string;
   /** Draw with WebGL2 and never try WebGPU. Without it a WebGPU failure switches the chart to WebGL2 in its root, and `on("error")` says so.
    * @defaultValue `false` */
   forceWebgl?: boolean;

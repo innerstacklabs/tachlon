@@ -11,6 +11,7 @@ What changed in each npm release, newest first. Each entry says what you must ch
 
 ### New
 
+- `mount` takes `baselines` (named sets of dates, `{ name, records }`) and `baseline` (the name to compare against, else the last one given), and the React, Vue and Angular components take both: the chart draws and reads against that baseline from the first frame, with no undo step and no unsaved mark. An empty name, a record `setBaseline` refuses, or a `baseline` that names none held rejects `mount` with a `MountError`.
 - A change of a task's resources is one undo step, and the change your save handler receives carries `resources` as the whole list, `[{ name, units }]` (`[]` for none), in `set` and `was`; so does `fields` of the `createTask` for a restored task that holds some. `editable.resources: false` in the host profile turns the edit off (`notAllowed`), and a summary task is refused.
 - Opening an MS Project file shows each resource's own units, the assignment's `Units` as a whole percent, where it showed 100 for every resource. An assignment with no `Units` is 100, and a value outside 1 to 1000 is clamped and counted in the file's import note.
 
