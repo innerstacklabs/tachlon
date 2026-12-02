@@ -334,6 +334,8 @@ export function installTable( // oxlint-disable-line max-lines-per-function -- e
     }
     const first = Math.max(0, s.rows[0] - overscan);
     const last = Math.min(s.rowCount, s.rows[1] + overscan);
+    // The first name typed or the last one removed, without a reopen: asked only when the stamp moved (an edit, an undo, a host update), never at a scroll or a drag.
+    if (s.stamp !== drawn.stamp && s.drag?.active !== true && app.has_resources() !== hasResources) showResourcesColumn();
     drawn = { first, last, stamp: s.stamp, variance: varianceMode };
     const data = JSON.parse(app.table_rows(first, last)) as (TableRow | HeaderRow)[];
     // A clicked chevron is replaced with its row; focus must not fall to the page, or the chart's keys stop working.
