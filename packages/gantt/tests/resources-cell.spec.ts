@@ -37,6 +37,30 @@ test("a double-click on a Resources cell edits the list as typed, and one Ctrl+Z
   expect(await typed(g, "Two"), "one undo puts back the whole list").toBe("Ana, Ben");
 });
 
+const head = (g: Gantt) => g.page.locator("#table-head .cols > .resources");
+
+test("the first resource typed in the task dialog brings the Resources column, with no reopen", async ({ g }) => {
+  await g.open({ n: 50 });
+  await expect(head(g)).toHaveCount(0);
+  await g.page.locator('#table-rows .row[data-kind="0"] > .name').first().click();
+  await g.nextFrame(2);
+  await g.page.keyboard.press("Shift+Enter");
+  await g.page.locator("#task-dialog input[name=resources]").fill("Crew A");
+  await g.page.getByRole("button", { name: "Save" }).click();
+  await expect(head(g)).toHaveText("Resources");
+  await expect(g.page.locator('#table-rows .row[data-kind="0"] > .resources').first()).toHaveText("Crew A");
+});
+
+test("removing the last resource in a cell takes the Resources column away, with no reopen", async ({ g }) => {
+  await openFile(g);
+  await expect(head(g)).toHaveCount(1);
+  await cellOf(g, "Two").dblclick();
+  await g.page.locator("#table-rows input.cell-edit").fill("");
+  await g.page.keyboard.press("Enter");
+  await expect(head(g)).toHaveCount(0);
+  await expect(g.page.locator("#table-rows .resources")).toHaveCount(0);
+});
+
 test("typing on the cursor's Resources cell opens the editor, and Tab commits and goes down the column", async ({ g }) => {
   await openFile(g);
   await cellOf(g, "Two").click();

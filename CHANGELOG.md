@@ -16,6 +16,7 @@ What changed in each npm release, newest first. Each entry says what you must ch
 - The task dialog has a Resources field, typed as `Crew A, Crew B [50%]` (a name with `,` `[` `]` or `"` goes in double quotes), saved with the other fields as one undo step; a summary task has none. In plain data, `validate` refuses a `resources` entry with a key other than `name` and `units`, naming its path, as `update` does.
 - A Resources cell in the list is edited like any other: double-click it, or `Enter`, `F2` or a typed key on the cell cursor, and type the list as in the task dialog; `Tab` there goes down the column. The Filters panel's Resource choice follows an edit of a name.
 - An MS Project save writes each task's resource names and units, one `Resource` for each distinct name and each `Assignment`'s `Units` as a fraction, and no longer lists the reader's note about resource assignments as left out; a P6 save adds `the resources on N tasks are not written` to what it leaves out.
+- The Resources column shows when the first resource is typed in a file that had none, and goes when the last one is removed, with no reopen.
 - Opening an MS Project file shows each resource's own units, the assignment's `Units` as a whole percent, where it showed 100 for every resource. An assignment with no `Units` is 100, and a value outside 1 to 1000 is clamped and counted in the file's import note.
 
 ## 0.6.0
