@@ -25,9 +25,8 @@
 {{#include ../../packages/gantt/guide/save.md:export}}
 
    On this page, on the office fit-out sample the P6 window lists `the baseline
-   on 50 tasks was not written`, and the MS Project window lists the reader's own note, `not in the
-   project, left out by the reader: 47 tasks have resource assignments; only the resource names and
-   units were read, and no dates are affected.` On the sample, which has ten tasks under way, neither lists any of the actuals. Opening the exported `.xml` shows them:
+   on 50 tasks was not written` and `the resources on 47 tasks are not written`, and the MS Project
+   window lists neither: that file keeps each crew's name and units. On the sample, which has ten tasks under way, neither lists any of the actuals. Opening the exported `.xml` shows them:
    **Detailed design and specification**, which read `2027-01-22` as its start, comes back started,
    at `2027-01-22`. Opening the
    exported `.xer` shows 60 rows against the schedule's 59: the extra one is a summary row at the

@@ -219,12 +219,12 @@ fn left_out_names_what_the_file_does_not_carry() {
     );
     assert!(!any("task 1: its") && !any("task 2: its"), "{left_out:?}");
     assert!(!any("deadline"), "{left_out:?}");
-    assert!(any("resource"), "{left_out:?}");
+    assert!(!any("resource"), "{left_out:?}");
     assert!(
         text.contains("<Deadline>2026-01-12T16:00:00</Deadline>"),
         "{text}"
     );
-    assert!(!text.contains("<Assignment"), "no resource is written");
+    assert!(!text.contains("<Assignment"), "it names no resource");
     // Calendars and the constraints are written, so not listed.
     assert!(!any("start-no-earlier-than"), "{left_out:?}");
 }

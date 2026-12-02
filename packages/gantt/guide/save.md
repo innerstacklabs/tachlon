@@ -25,7 +25,7 @@
 
 <!-- ANCHOR: export -->
 6. **Export.** Click the export button beside the Open… button (its label is Export…). A window opens with two buttons, MS Project XML and P6 XER. Each one downloads `<name>.xml` or `<name>.xer` and names it in the window: `Downloaded plan.xer as P6 19.12.` The P6 file is always version 19.12; there is no choice of version. Close shuts the window.
-7. **What an export leaves out.** Under the file's name the window counts the items left out and lists them, one line each, up to 200 lines and then `and N more`. `Nothing was left out.` says the file holds the whole schedule. Both files keep each started task's actual start and remaining work and each finished task's actual finish, so a schedule with tasks under way lists none of it (whether MS Project or P6 itself accepts the file is not checked: each needs a copy of its program).
+7. **What an export leaves out.** Under the file's name the window counts the items left out and lists them, one line each, up to 200 lines and then `and N more`. `Nothing was left out.` says the file holds the whole schedule. The MS Project file keeps each task's resource names and units; the P6 file leaves them out and the window says for how many tasks. Both files keep each started task's actual start and remaining work and each finished task's actual finish, so a schedule with tasks under way lists none of it (whether MS Project or P6 itself accepts the file is not checked: each needs a copy of its program).
 <!-- ANCHOR_END: export -->
 
 <!-- ANCHOR: keep -->
