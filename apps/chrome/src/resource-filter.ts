@@ -4,11 +4,11 @@ import { type ChromeContext, type Piece, refocus } from "./parts.js";
 
 /**
  * The Resource choice in the Filters panel (gs#703): one entry per resource name the open file gives its tasks, and the empty entry
- * that clears it. It shows only when the file has resources (`filterInputs().resources`, read at the start and on each `open`). The
+ * that clears it. It shows only when the file has resources (`filterInputs().resources`, read at the start, on each `open` and on each `edit`). The
  * chart holds the filter; the choice reads it back after a change and, on each `change`, follows the view state, so another filter
  * (or a host's `setFilter`) moves it.
  */
-export function installResourceFilter({ gantt, root }: ChromeContext, menu: Piece): { sync: (state: ViewState) => void; reset: () => void } {
+export function installResourceFilter({ gantt, root, hear }: ChromeContext, menu: Piece): { sync: (state: ViewState) => void; reset: () => void } {
   const select = menu.part<HTMLSelectElement>("resource-filter");
   // Typing a letter in a choice jumps to an option; the chart's keys must not also act on it.
   select.addEventListener("keydown", (e) => e.stopPropagation());
@@ -31,5 +31,9 @@ export function installResourceFilter({ gantt, root }: ChromeContext, menu: Piec
     show(gantt.state());
   };
   reset();
+  // An edit can add, rename or remove a resource name: the choice is filled again when the names differ, one read of them per edit.
+  hear("edit", () => {
+    if (gantt.filterInputs().resources.join("\n") !== [...select.options].slice(1).map((o) => o.value).join("\n")) reset();
+  });
   return { sync: show, reset };
 }
