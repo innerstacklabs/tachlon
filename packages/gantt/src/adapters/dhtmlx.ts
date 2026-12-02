@@ -152,9 +152,12 @@ export function minutesOf(text: string): number | null {
     minute = digitsAt(s, 14, 2);
     if (hour < 0 || minute < 0 || (iso ? isoTailEnd(s) : 16) !== s.length) return null;
   }
-  const date = new Date(Date.UTC(year, month - 1, day));
-  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day || hour > 23 || minute > 59) return null;
-  return date.getTime() / 60_000 + hour * 60 + minute;
+  const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  const long = ((5546 >> month) & 1) === 1; // bits 1, 3, 5, 7, 8, 10, 12 of 5546: the months of 31 days
+  if (year < 100 || month < 1 || month > 12 || day < 1 || day > (month === 2 ? (leap ? 29 : 28) : long ? 31 : 30) || hour > 23 || minute > 59) return null;
+  const y = month < 3 ? year - 1 : year; // the year counts from March, so a leap day is the last day of it
+  const days = 365 * y + Math.floor(y / 4) - Math.floor(y / 100) + Math.floor(y / 400) + Math.floor((153 * ((month + 9) % 12) + 2) / 5) + day - 719469;
+  return days * DAY + hour * 60 + minute;
 }
 
 /** The `count` ASCII digits of `s` from `from` as a number, or -1 when one is not a digit or `s` ends first. */
