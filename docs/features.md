@@ -25,7 +25,7 @@ The README's "How it compares" section is this table, and `node scripts/features
 | 9 | Milestones | Yes | All | Both | Yes |
 | 10 | Split tasks | No | Ent only | PRO only | Yes |
 | 11 | Resource names on tasks, and a filter by resource | Yes; from MS Project XML, a P6 open reads none | Core, Ent | PRO only | Yes |
-| 12 | Edit resource assignments | No | Core, Ent | PRO only | Yes |
+| 12 | Edit resource assignments | Yes; names and units, no costs | Core, Ent | PRO only | Yes |
 | 13 | Resource workload or histogram view | No | Widget in the examples; not in the feature table | PRO only | Over-allocation mark; no histogram found |
 | 14 | Schedule-quality checks (DCMA-style counts) | Yes ★ | Not found | Not found | Not found |
 | 15 | What-if and "why does this task start here" | Yes ★ | Not found | Not found | Not found |
@@ -70,7 +70,7 @@ The README's "How it compares" section is this table, and `node scripts/features
 | 47 | Free open-source license | Yes: MIT | Community: MIT, commercial use allowed | Community: MIT (version 10 on; GPL v2 for 9.x and earlier) | No: a free Community License, not open source |
 | 48 | Every feature with no paid tier, key or trial | Yes ★ | No: Core $699, Enterprise $1,100 per developer per year; OEM by quote | No: PRO $799 to $5,999, perpetual | No: $959 per developer per year; free only under $1M revenue, 5 or fewer developers and 10 or fewer employees |
 
-**Counts.** 48 rows. This chart: 44 Yes, 4 No.
+**Counts.** 48 rows. This chart: 45 Yes, 3 No.
 
 ## Embedding in your product
 
@@ -108,11 +108,12 @@ Cites are paths at `origin/main` `3135461a` or merged PR numbers. "pkg README" i
 - 5: `crates/engine/src/calendar.rs`; per-task calendar in `model.rs`; read from XER and MS Project files and from a document's `calendars`. The plain `tasks` data uses one calendar (`adapters/plain.ts`).
 - 6: Baseline button and `chart.commands.setBaseline()`, `setBaselineFromFile()` (`packages/gantt/src/commands.ts`); DHTMLX planned dates open as the baseline #1979. One baseline; P6 baselines are not read (README, "Not yet").
 - 7, 8, 9: docs/JOURNEYS.md, journeys J3, J8; `model.rs` ("Zero makes a milestone"); the site Features page (`apps/site/features.html`).
-- 11: resource filter `{ resource }` (`packages/gantt/src/commands.ts`); names are display-only (`crates/app/src/resources.rs`). The MS Project XML reader fills them; the P6 XER reader leaves every resource list empty.
+- 11: resource filter `{ resource }` (`packages/gantt/src/commands.ts`); names and units are edited in the list and the dialog (row 12). The MS Project XML reader fills them; the P6 XER reader leaves every resource list empty.
+- 12: the Resources column cell (`packages/gantt/src/cell-edit.ts`) and the dialog's Resources field (`packages/gantt/src/task-dialog.ts`) take names and units, one undo step; a summary task has none; `capabilities: { editable: { resources: false } }` turns it off (`packages/gantt/src/gantt-types.ts`). A resource has no cost field.
 - 14: the 15 lines of the Checks dialog (`checkLines` in `apps/chrome/src/checks.ts`; docs/JOURNEYS.md J4); `chart.commands.health()` lists the tasks behind 10 of them (the package's `describe commands` and pkg README "Ask the engine"); Show buttons #1985, #1986.
 - 15: `chart.commands.whatIf`, `whatIfLonger`, `explain` (pkg README).
 - 16: Compare with a file, `setBaselineFromFile` (docs/JOURNEYS.md J3).
-- 17: `packages/gantt/src/task-dialog.ts` (name, duration, start, finish, percent, actual dates, remaining, SNLT, FNET, FNLT; one undo step) #1909; opened by `Shift+Enter`, a double-click on a bar or an uneditable cell #1918; limits #1991. It has no links, resources or notes fields.
+- 17: `packages/gantt/src/task-dialog.ts` (name, duration, start, finish, percent, actual dates, remaining, SNLT, FNET, FNLT; one undo step) #1909; opened by `Shift+Enter`, a double-click on a bar or an uneditable cell #1918; limits #1991. Its Resources field is row 12; it has no links or notes fields.
 - 18: `packages/gantt/src/cell-edit.ts` (8 fields per the 2026-11-12 dialog plan).
 - 19: bar drag and Alt+drag link (docs/KEYS.md).
 - 20: right (finish) edge sets the duration, one undo step #1896, #1887, #1913; `Gesture::ResizePressed` in `crates/app/src/press/gesture.rs`. The left edge does not resize.
