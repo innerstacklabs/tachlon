@@ -4,6 +4,12 @@ What changed in each npm release, newest first. Each entry says what you must ch
 
 ## Unreleased
 
+## 0.8.0
+
+### New
+
+- A P6 XER file that holds the baseline project of its project opens with the baseline already set: each activity takes the dates of the baseline project's activity with the same activity ID, its actual start and finish where it has them and its planned dates where it does not, each date on its own; a summary, and an activity the baseline project lacks, have none. The baseline project is read only for those dates, so a file with one project and its baseline opens with no project list, and the file's import note says it was read as a baseline. A file whose project names no baseline project opens with no baseline, as before, and an XER save still lists the baselines as left out.
+
 ## 0.7.0
 
 Read "Breaking changes" first.
