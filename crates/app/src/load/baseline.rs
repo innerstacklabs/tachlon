@@ -83,7 +83,7 @@ fn file_dates_id(task: &import::ImportedTask) -> String {
     }
 }
 
-/// The baseline the file saved (MS Project's Baseline 0), indexed like the tasks, or `None` when
+/// The baseline the file saved (MS Project's Baseline 0, or a P6 baseline project), indexed like the tasks, or `None` when
 /// no task states one. A task has an entry only when the file gives both its baseline start and
 /// finish; the file states no float, so the entries hold none. The project finish is the latest
 /// baseline finish, as MS Project reports its own.

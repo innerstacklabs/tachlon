@@ -19,7 +19,7 @@ The README's "How it compares" section is this table, and `node scripts/features
 | 3 | Critical path | Yes | Ent only | PRO only | Yes |
 | 4 | Eight constraint types (ASAP, ALAP, SNET, SNLT, FNET, FNLT, must start on, must finish on) | Yes | Core, Ent | PRO only | Yes |
 | 5 | Working calendars with holidays, and a calendar per task | Yes | Project calendar: All; task calendars: Core, Ent | Whole-chart working time: Both; project, resource and task calendars: PRO only | Project working time only |
-| 6 | Baseline with variance | Yes: MS Project XML baselines; P6 baselines are not read yet | Ent only | PRO only | Yes |
+| 6 | Baseline with variance | Yes: MS Project XML and P6 baselines | Ent only | PRO only | Yes |
 | 7 | Progress: percent complete, actual start and finish | Yes | All | Both | Yes |
 | 8 | Summary tasks in an outline | Yes | All | Both | Yes |
 | 9 | Milestones | Yes | All | Both | Yes |
@@ -106,7 +106,7 @@ Cites are paths at `origin/main` `3135461a` or merged PR numbers. "pkg README" i
 - 2, 3: `crates/engine/src/cpm.rs`; `chart.commands.criticalPath()` (the package's `describe commands`).
 - 4: `crates/engine/src/model/limit.rs` (`Limit`: `snlt`, `fnet`, `fnlt`, `Pin::Start`, `Pin::Finish`, `alap`; SNET is `snet`, ASAP the default); readers and writers #1881, #1884, #1888, #1890, #1895, #1901, #1902, #1903, #1904; kept in a saved document, `crates/app/src/document/read/limit.rs` (#1900); set and undone in the app #1987; edited in the task dialog #1991. Reached through files, `chart.load({ document })` and the dialog; the plain `tasks` data has no constraint field (`packages/gantt/src/adapters/plain.schema.json`). Root README: a constraint with no date or of an unknown type is not applied.
 - 5: `crates/engine/src/calendar.rs`; per-task calendar in `model.rs`; read from XER and MS Project files and from a document's `calendars`. The plain `tasks` data uses one calendar (`adapters/plain.ts`).
-- 6: Baseline button and `chart.commands.setBaseline()`, `setBaselineFromFile()` (`packages/gantt/src/commands.ts`); DHTMLX planned dates open as the baseline #1979. One baseline; P6 baselines are not read (README, "Not yet").
+- 6: Baseline button and `chart.commands.setBaseline()`, `setBaselineFromFile()` (`packages/gantt/src/commands.ts`); DHTMLX planned dates open as the baseline #1979. One baseline; an XER file's baseline project is read (`docs/IMPORT.md`), its named baselines are not.
 - 7, 8, 9: docs/JOURNEYS.md, journeys J3, J8; `model.rs` ("Zero makes a milestone"); the site Features page (`apps/site/features.html`).
 - 11: resource filter `{ resource }` (`packages/gantt/src/commands.ts`); names and units are edited in the list and the dialog (row 12). The MS Project XML reader fills them; the P6 XER reader leaves every resource list empty.
 - 12: the Resources column cell (`packages/gantt/src/cell-edit.ts`) and the dialog's Resources field (`packages/gantt/src/task-dialog.ts`) take names and units, one undo step; a summary task has none; `capabilities: { editable: { resources: false } }` turns it off (`packages/gantt/src/gantt-types.ts`). A resource has no cost field.

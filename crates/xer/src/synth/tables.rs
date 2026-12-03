@@ -36,8 +36,9 @@ pub(super) fn currency(out: &mut Output) {
     out.line("%R\t1\tUS Dollar\t$\t2");
 }
 
-pub(super) fn projects(out: &mut Output, counts: &Counts) {
+pub(super) fn projects(out: &mut Output, counts: &Counts, baseline: Option<usize>) {
     out.table("PROJECT", PROJECT);
+    let baseline_id = baseline.map(project_id);
     for project in 0..counts.projects {
         let project_id = project_id(project);
         let calendar_id = project_calendar_id(project);
@@ -47,6 +48,7 @@ pub(super) fn projects(out: &mut Output, counts: &Counts) {
             "proj_short_name" if project == 0 => out.raw("Café Project 1"),
             "proj_short_name" => out.formatted(format_args!("Project {project_number}")),
             "clndr_id" => out.number(calendar_id),
+            "sum_base_proj_id" if project == 0 => out.optional_number(baseline_id),
             "last_recalc_date" | "plan_start_date" | "add_date" | "fcst_start_date" => {
                 date(out, project.saturating_mul(5), 8);
             }
@@ -163,15 +165,21 @@ pub(super) fn tasks(
     counts: &Counts,
     activities: usize,
     names: Names,
+    baseline: Option<usize>,
     rng: &mut SplitMix64,
 ) {
     out.table("TASK", TASK);
     let children = (activities / 20).clamp(1, 200);
     for project in 0..counts.projects {
+        // The baseline project reuses the first project's activity IDs, 28 days (one synthetic month) later.
+        let (project_number, shift) = match baseline {
+            Some(index) if index == project => (1, 28),
+            _ => (project.saturating_add(1), 0),
+        };
         for activity in 0..activities {
             let task_id = task_id(project, activity);
-            let project_number = project.saturating_add(1);
             let activity_number = activity.saturating_add(1);
+            let day = activity.saturating_add(shift);
             let milestone = activity % 10 == 9 && activity % 25 != 24;
             let duration = if milestone {
                 0
@@ -201,12 +209,12 @@ pub(super) fn tasks(
                 "free_float_hr_cnt" => out.number((activity % 4) * 8),
                 "cstr_type" if activity % 13 == 12 => out.raw("CS_MSOA"),
                 "cstr_date" if activity % 13 == 12 => date(out, activity.saturating_add(2), 8),
-                "act_start_date" if complete || active => date(out, activity, 8),
-                "act_end_date" if complete => date(out, activity.saturating_add(1), 17),
+                "act_start_date" if complete || active => date(out, day, 8),
+                "act_end_date" if complete => date(out, day.saturating_add(1), 17),
                 "early_start_date" | "target_start_date" => {
-                    date(out, activity.saturating_add(2), 8);
+                    date(out, day.saturating_add(2), 8);
                 }
-                "early_end_date" | "target_end_date" => date(out, activity.saturating_add(3), 17),
+                "early_end_date" | "target_end_date" => date(out, day.saturating_add(3), 17),
                 "late_start_date" => date(out, activity.saturating_add(4), 8),
                 "late_end_date" => date(out, activity.saturating_add(5), 17),
                 "guid" => out.formatted(format_args!("SYNTH-TASK-{task_id}")),

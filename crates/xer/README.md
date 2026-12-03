@@ -9,7 +9,7 @@ A reader and table writer for Primavera P6 XER files, written in Rust. It has no
 - **Table layer:** `xer::parse(&[u8])` detects the encoding (a UTF-8 BOM, then valid UTF-8, then Windows-1252), accepts LF, CRLF and CR line ends, and returns the `ERMHDR` line and every `%T` table with its field names and rows. A long row, a missing `%E` and text after `%E` are warnings; an unknown line or a repeated table with a different field list is an error.
 - **Typed layer:** `xer::read(&Xer)` returns owned rows for `PROJECT`, `PROJWBS`, `TASK`, `TASKPRED`, `SCHEDOPTIONS` and `CALENDAR`, and lists every other table with its row count (`Data::not_read`). It parses the `clndr_data` calendar blob into a weekly schedule and exception days.
 - **Writing:** `Xer::write` writes the parsed tables back as XER text in the file's own encoding and line ending, and `xer::Writer` builds a file cell by cell (text, or raw bytes copied untouched). It refuses a character the encoding cannot hold, and a cell holding a tab or a line break. It writes tables only: it knows the text form, not what the tables mean, and it is as best effort as the reader. `Xer::line_ending` reports the line ending the parser found.
-- **Not read:** resources, assignments, activity codes, UDFs, baselines and every other table.
+- **Not read:** resources, assignments, activity codes, UDFs and every other table. A baseline is a project of the file, read through `PROJECT.sum_base_proj_id`.
 
 ## Test input: the `synth` feature
 

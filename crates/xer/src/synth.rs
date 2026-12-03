@@ -101,7 +101,23 @@ pub struct Counts {
 /// project. Larger specifications remain panic-free but may wrap identifiers.
 #[must_use]
 pub fn write(spec: &Spec) -> Vec<u8> {
-    let counts = spec.counts();
+    write_projects(spec, None)
+}
+
+/// Like [`write`], with one more project after the others that is the baseline of the first
+/// project: the first project's `sum_base_proj_id` names it, its activities carry the first
+/// project's activity IDs, and every one of its dates falls 28 days after the first project's.
+#[must_use]
+pub fn write_with_baseline(spec: &Spec) -> Vec<u8> {
+    write_projects(spec, Some(spec.counts().projects))
+}
+
+/// `baseline` is the index of the baseline project, which follows the projects of `spec`.
+fn write_projects(spec: &Spec, baseline: Option<usize>) -> Vec<u8> {
+    let mut counts = spec.counts();
+    counts.projects = counts
+        .projects
+        .saturating_add(usize::from(baseline.is_some()));
     let estimate = counts
         .activities
         .saturating_mul(950)
@@ -112,11 +128,18 @@ pub fn write(spec: &Spec) -> Vec<u8> {
     let mut rng = SplitMix64(spec.seed);
     header(&mut out, spec.seed);
     currency(&mut out);
-    projects(&mut out, &counts);
+    projects(&mut out, &counts, baseline);
     calendars(&mut out, &counts);
     schedule_options(&mut out, &counts);
     wbs(&mut out, &counts, spec.activities, spec.names);
-    tasks(&mut out, &counts, spec.activities, spec.names, &mut rng);
+    tasks(
+        &mut out,
+        &counts,
+        spec.activities,
+        spec.names,
+        baseline,
+        &mut rng,
+    );
     predecessors(&mut out, &counts, spec, &mut rng);
     resources(&mut out, &counts, spec.activities);
     activity_codes(&mut out, &counts, spec.activities);

@@ -9,7 +9,7 @@
 <!-- needs: call:setBaseline -->
 
 <!-- ANCHOR: set -->
-1. **Set the baseline.** Setting the baseline keeps the dates as they are now for every task. The chart confirms it, for example `Baseline set at data date 14 Oct: 59 rows`, or `Baseline set: 59 rows` when it was set with no data date, or came with a Project file. Setting it again keeps the dates as they are then in its place: the text names the data date it was set at, so after a data date move you can see that the second one took. Ctrl+Z takes the second one back, and one more Ctrl+Z the first: on a schedule that had no baseline that clears it, and on a file that came with its own it returns to that one. A Project file that carries its own Baseline 0 opens with the baseline already set. A P6 XER file opens with no baseline.
+1. **Set the baseline.** Setting the baseline keeps the dates as they are now for every task. The chart confirms it, for example `Baseline set at data date 14 Oct: 59 rows`, or `Baseline set: 59 rows` when it was set with no data date, or came with a Project file. Setting it again keeps the dates as they are then in its place: the text names the data date it was set at, so after a data date move you can see that the second one took. Ctrl+Z takes the second one back, and one more Ctrl+Z the first: on a schedule that had no baseline that clears it, and on a file that came with its own it returns to that one. A Project file that carries its own Baseline 0, and a P6 file that holds the baseline project of its project, open with the baseline already set. A P6 file with no baseline project opens with no baseline.
    <!-- control: setBaseline | keeps the dates as they are now as the baseline -->
 <!-- ANCHOR_END: set -->
 

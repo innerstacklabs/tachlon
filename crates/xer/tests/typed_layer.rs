@@ -59,8 +59,8 @@ fn reordered_columns_and_unknown_fields_read_all_five_typed_tables() {
         &[
             HEADER,
             "%T\tPROJECT",
-            "%F\texport_flag\tunknown_project\tlast_recalc_date\tproj_id\tplan_end_date\tclndr_id\tproj_short_name\tplan_start_date",
-            "%R\tY\tignored\t2024-03-06 10:30\t7\t2024-03-08 17:00\t42\tALPHA\t2024-03-04 08:00",
+            "%F\texport_flag\tunknown_project\tlast_recalc_date\tproj_id\tplan_end_date\tclndr_id\tproj_short_name\tplan_start_date\tsum_base_proj_id",
+            "%R\tY\tignored\t2024-03-06 10:30\t7\t2024-03-08 17:00\t42\tALPHA\t2024-03-04 08:00\t8",
             "%T\tPROJWBS",
             "%F\twbs_name\tproj_node_flag\tunknown_wbs\tproj_id\tseq_num\twbs_id\twbs_short_name\tparent_wbs_id",
             "%R\tEngineering\tN\tignored\t7\t3\t70\tENG\t",
@@ -88,6 +88,7 @@ fn reordered_columns_and_unknown_fields_read_all_five_typed_tables() {
             last_recalc_date: Some(28_495_350),
             export_flag: Some(true),
             complete_pct_type: None,
+            sum_base_proj_id: Some(8),
         }
     );
     assert_eq!(

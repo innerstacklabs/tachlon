@@ -194,6 +194,7 @@ mod tests {
             last_recalc_date: None,
             export_flag,
             complete_pct_type: None,
+            sum_base_proj_id: None,
         }
     }
 

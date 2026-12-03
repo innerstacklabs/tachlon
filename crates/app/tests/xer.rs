@@ -4,7 +4,7 @@ use app::{Loaded, is_xer, load_bytes};
 use engine::TaskId;
 use import::ProjectSelection;
 use xer::Encoding;
-use xer::synth::{LineEnding, Spec, write};
+use xer::synth::{LineEnding, Spec, write, write_with_baseline};
 
 const SUMMARY: &str = include_str!("../../import/tests/fixtures/summary.xml");
 const BOM: &[u8] = b"\xEF\xBB\xBF";
@@ -118,6 +118,20 @@ fn a_multi_project_xer_opens_every_project() {
         .count();
     assert_eq!(leaves, spec.counts().activities);
     assert_eq!(loaded.schedule.dependencies().len(), spec.counts().links);
+}
+
+#[test]
+fn an_xer_with_a_baseline_project_opens_with_that_baseline() {
+    let spec = Spec::small(7);
+    let loaded = load_all(&write_with_baseline(&spec)).expect("an XER with a baseline project");
+    let baseline = loaded.baseline.as_ref().expect("the file's baseline");
+    let held = (0..loaded.schedule.tasks().len())
+        .filter(|index| baseline.task(TaskId(*index as u32)).is_some())
+        .count();
+    assert_eq!(held, spec.counts().activities);
+    let plain = load_all(&write(&spec)).expect("the same file without the baseline project");
+    assert_eq!(loaded.schedule.tasks().len(), plain.schedule.tasks().len());
+    assert!(plain.baseline.is_none());
 }
 
 #[test]
