@@ -244,6 +244,11 @@ impl App {
             .map_err(|error| JsError::new(&error))
     }
 
+    /// Set the template every bar's text is built from, such as "{name} · {percent}%" (holes in `docs/WASM_API.md`); `None` or empty restores the label or name.
+    pub fn set_bar_text(&mut self, template: Option<String>) {
+        self.session.set_bar_text(template);
+    }
+
     /// Number of tasks.
     #[expect(
         clippy::cast_possible_truncation,
