@@ -9,6 +9,7 @@
 use timeline::Summaries;
 
 mod bar_look;
+pub mod bar_template;
 pub mod baseline;
 mod blank;
 mod card_text;
