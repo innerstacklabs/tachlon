@@ -39,6 +39,7 @@ impl Session {
                 highlight: self.revealed_highlight(),
                 theme: self.theme(),
                 terminal_reach: self.terminal_reach(),
+                position: self.bar_text_position,
                 rings: &rings,
             },
             |task| self.bar_label(task),
@@ -55,6 +56,10 @@ impl Session {
             let Some(l) = scene.bar_labels.iter_mut().find(|l| l.task == task) else {
                 continue;
             };
+            // A left name stays left of its bar, ring or not.
+            if l.placement == Placement::Left {
+                continue;
+            }
             let mut x = px(edge + pad);
             if l.placement == Placement::Inside {
                 // A name inside its bar stays put until the ring's edge is past the name's left.

@@ -94,6 +94,7 @@ fn a_highlighted_bars_name_is_drawn_in_bar_text() {
                 highlight,
                 theme: &theme,
                 terminal_reach: 11.0,
+                position: None,
                 rings: &[],
             },
             |_| "name",

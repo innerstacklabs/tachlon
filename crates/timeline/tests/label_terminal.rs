@@ -60,6 +60,7 @@ fn edges(bar_ratio: f64, dpr: f64, reach: f64) -> (f32, f32) {
             highlight: None,
             theme: &theme,
             terminal_reach: reach,
+            position: None,
             rings: &[],
         },
         |_| "name",

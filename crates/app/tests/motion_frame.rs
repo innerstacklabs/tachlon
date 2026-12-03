@@ -148,6 +148,7 @@ fn from_the_solution(session: &Session) -> Scene {
             highlight: session.highlight(),
             theme: session.theme(),
             terminal_reach: session.terminal_reach(),
+            position: None,
             rings: &[],
         },
         |task| session.task_label(task),
@@ -268,6 +269,12 @@ fn at_the_midpoint_arrows_and_labels_use_the_dates_of_the_bars() {
                 "task {}: the name starts at {}, its bar starts at {left}",
                 label.task,
                 label.x
+            ),
+            Placement::Left => assert!(
+                label.right <= left,
+                "task {}: the name ends at {}, its bar starts at {left}",
+                label.task,
+                label.right
             ),
             Placement::Right => assert!(
                 (label.x - (right + reach + pad)).abs() <= 1.0,

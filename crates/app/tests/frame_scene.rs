@@ -57,6 +57,7 @@ fn by_hand(session: &Session) -> Scene {
             highlight: session.highlight(),
             theme: session.theme(),
             terminal_reach: session.terminal_reach(),
+            position: None,
             rings: &[],
         },
         |task| session.task_label(task),

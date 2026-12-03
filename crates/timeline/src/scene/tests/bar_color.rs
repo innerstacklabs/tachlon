@@ -56,6 +56,7 @@ fn build(theme: &Theme, c: [f32; 4], d: &[TaskDates], dpr: f64) -> Scene {
         highlight: None,
         theme,
         terminal_reach: 11.0,
+        position: None,
         rings: &[],
     };
     add_bar_labels(&mut s, &v, dpr, rows, |_| "name", |_, _, _| 600.0);
