@@ -70,6 +70,7 @@ fn busy_session() -> Session {
     old.timeline.viewport.bar_radius = 5.0;
     old.set_theme(Theme::dark());
     old.set_free_float_shown(true);
+    old.set_bar_text(Some("{name}!".into()));
     let leaves: Vec<u32> = old
         .timeline()
         .order()
@@ -241,6 +242,7 @@ fn reopen_decides_every_session_field() {
         names,
         texts: _, // read through `say` below
         free_float_shown,
+        bar_text,
     } = &fresh;
 
     // DROPPED: the percents typed into the old file belong to its tasks.
@@ -280,6 +282,7 @@ fn reopen_decides_every_session_field() {
 
     // CARRIED: the page's choice to show the free float column, which it keeps across a file.
     assert!(*free_float_shown);
+    assert_eq!(bar_text.as_deref(), Some("{name}!"));
 
     // CARRIED: the host's refusal sentences.
     assert_eq!(fresh.say(&crate::edit::EditError::EmptyName), "vide");

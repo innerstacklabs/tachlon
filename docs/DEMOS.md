@@ -89,6 +89,7 @@ URL options:
 
 - `?n=1000` or `?n=10000`: a smaller schedule (default 50,000, at most 200,000).
 - `?backend=webgl`: skip WebGPU and render on WebGL2.
+- `?barText=<template>`: the `barText` mount option, a text for every bar such as `{name} · {percent}%`.
 - `?schedule=1`: load `schedule.dat` (an MS Project XML or P6 XER file, served by `run.sh --schedule`) instead of the generated demo; not with `?stress`. With `?measure=1` the measurement runs on the file.
 - `?stress=1`: the stress fixture (dense cross-phase links, a head task every stream depends on, and two in five bars colored from six colors) instead of the demo schedule.
 - `?groups=<k>` (with `?stress=1` or `?measure=1`): the stress fixture under one root summary, each task coded `Phase` with one of `k` values, and the rows are grouped by `Phase` from the first frame.

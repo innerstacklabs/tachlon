@@ -142,12 +142,12 @@ pub struct Rows<'a> {
     clippy::cast_possible_truncation,
     reason = "the font size and every name position are physical-pixel values: a name is placed only inside or beside a bar on the canvas, far under f32's 2^24 exact range"
 )]
-pub fn add_bar_labels<'a>(
+pub fn add_bar_labels<N: AsRef<str>>(
     scene: &mut Scene,
     v: &Viewport,
     dpr: f64,
     rows: Rows<'_>,
-    name: impl Fn(u32) -> &'a str,
+    name: impl Fn(u32) -> N,
     mut measure: impl FnMut(u32, &str, f32) -> f32,
 ) {
     let Rows {
@@ -189,6 +189,7 @@ pub fn add_bar_labels<'a>(
             continue;
         }
         let text = name(task);
+        let text = text.as_ref();
         if text.is_empty() {
             continue;
         }

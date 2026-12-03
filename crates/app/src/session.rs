@@ -130,6 +130,8 @@ pub struct Session {
     pub(crate) texts: crate::texts::Texts,
     /// The table shows the free float column ([`Session::set_free_float_shown`]); `reopen` carries it on.
     pub(crate) free_float_shown: bool,
+    /// The host's bar-text template (`set_bar_text`); `reopen` carries it on.
+    pub(crate) bar_text: Option<String>,
 }
 
 impl Session {
@@ -162,6 +164,7 @@ impl Session {
             lookahead: None,
             group: None,
             free_float_shown: false,
+            bar_text: None,
             rows_stale: false,
             kept_leaves: None,
             path_line: None,
@@ -309,6 +312,7 @@ impl Session {
         session.names.clone_from(&self.names);
         session.texts.clone_from(&self.texts);
         session.free_float_shown = self.free_float_shown;
+        session.bar_text.clone_from(&self.bar_text);
         session.host.read_only = self.host.read_only;
         session.host.before_edit.clone_from(&self.host.before_edit);
         session.host.capabilities = self.host.capabilities;

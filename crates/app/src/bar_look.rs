@@ -1,7 +1,8 @@
 //! A task's own look on its bar: the color and the label a saved document gives it (gantt#1875).
 
-use crate::Session;
+use crate::{Session, bar_template};
 use engine::TaskId;
+use std::borrow::Cow;
 
 impl timeline::scene::BarColors for Session {
     /// The task's color, always opaque: the scene mixes the body from it, so no alpha reaches it.
@@ -13,14 +14,48 @@ impl timeline::scene::BarColors for Session {
 }
 
 impl Session {
-    /// The text on task `task`'s bar: its label, else its own name ([`Session::task_label`]), and
-    /// an empty string if absent or deleted. A blank label counts as none. The table shows the name.
+    /// Set the host's bar-text template; `None` or an empty string restores labels or names.
+    pub fn set_bar_text(&mut self, template: Option<String>) {
+        self.bar_text = template.filter(|text| !text.is_empty());
+    }
+
+    /// The text on task `task`'s bar: the host's template wins over its saved label without
+    /// saving the computed text. Without a template, its non-blank label or own name is borrowed;
+    /// absent or deleted tasks give an empty string. The table shows the name.
     #[must_use]
-    pub fn bar_label(&self, task: u32) -> &str {
+    pub fn bar_label(&self, task: u32) -> Cow<'_, str> {
         let meta = self.meta.get(task as usize);
-        match meta.and_then(|m| m.label.as_deref()) {
+        let label = match meta.and_then(|m| m.label.as_deref()) {
             Some(label) if self.is_live(TaskId(task)) && !label.trim().is_empty() => label,
             _ => self.task_label(task),
-        }
+        };
+        let Some(template) = self
+            .bar_text
+            .as_deref()
+            .filter(|_| self.is_live(TaskId(task)))
+        else {
+            return Cow::Borrowed(label);
+        };
+        bar_template::fill(template, |hole| {
+            Some(match hole {
+                "name" => Cow::Borrowed(self.task_label(task)),
+                "id" => Cow::Borrowed(self.task_code(task)),
+                "label" => Cow::Borrowed(label),
+                "start" | "finish" => {
+                    let (start, finish) = self.summary_span(task).unwrap_or_else(|| {
+                        let dates = &self.solution().dates[task as usize];
+                        (dates.es, dates.ef)
+                    });
+                    Cow::Owned(self.date_text(if hole == "start" { start } else { finish }))
+                }
+                "duration" => Cow::Owned(self.task_duration(task)),
+                "percent" => Cow::Owned(match self.task_percent(task).trim_end_matches('%') {
+                    "" => "0".into(),
+                    percent => percent.into(),
+                }),
+                "resources" => Cow::Owned(self.task_resources_text(task)),
+                _ => return None,
+            })
+        })
     }
 }
