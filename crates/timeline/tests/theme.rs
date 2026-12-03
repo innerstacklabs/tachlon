@@ -262,6 +262,7 @@ fn scene_uses_the_theme() {
             highlight: None,
             theme: &theme,
             terminal_reach: 11.0,
+            position: None,
             rings: &[],
         },
         |task| ["inside", "outside", "summary"][task as usize],

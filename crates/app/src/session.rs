@@ -132,6 +132,8 @@ pub struct Session {
     pub(crate) free_float_shown: bool,
     /// The host's bar-text template (`set_bar_text`); `reopen` carries it on.
     pub(crate) bar_text: Option<String>,
+    /// The host's side for the bar text ([`Session::set_bar_text_position`]); `reopen` carries it on.
+    pub(crate) bar_text_position: Option<timeline::labels::Placement>,
 }
 
 impl Session {
@@ -165,6 +167,7 @@ impl Session {
             group: None,
             free_float_shown: false,
             bar_text: None,
+            bar_text_position: None,
             rows_stale: false,
             kept_leaves: None,
             path_line: None,
@@ -313,6 +316,7 @@ impl Session {
         session.texts.clone_from(&self.texts);
         session.free_float_shown = self.free_float_shown;
         session.bar_text.clone_from(&self.bar_text);
+        session.bar_text_position = self.bar_text_position;
         session.host.read_only = self.host.read_only;
         session.host.before_edit.clone_from(&self.host.before_edit);
         session.host.capabilities = self.host.capabilities;

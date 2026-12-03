@@ -14,7 +14,7 @@
 
 use crate::axis::{Level, levels_for};
 use crate::scene::bar_color::{done_ink, ink};
-use crate::scene::{DIM, Highlight, Scene, bar_extent, bar_height, bar_top, span_extent};
+use crate::scene::{DIM, Highlight, STUB, Scene, bar_extent, bar_height, bar_top, span_extent};
 use crate::summary::Summaries;
 use crate::viewport::Viewport;
 use crate::{HIDDEN_ROW, Theme};
@@ -35,6 +35,8 @@ pub const MAX_PX: f64 = 11.0;
 pub enum Placement {
     /// On the bar.
     Inside,
+    /// Just left of the bar.
+    Left,
     /// Just right of the bar.
     Right,
     /// Nowhere: there is no room.
@@ -47,6 +49,7 @@ impl Placement {
     pub fn name(self) -> &'static str {
         match self {
             Placement::Inside => "inside",
+            Placement::Left => "left",
             Placement::Right => "right",
             Placement::Hidden => "none",
         }
@@ -70,6 +73,16 @@ pub fn place(text_w: f64, bar_w: f64, gap: f64, reach: f64) -> Placement {
     }
 }
 
+/// Honor the host's side when the name fits; `room` excludes what is drawn on that side.
+#[must_use]
+pub fn place_at(choice: Placement, text_w: f64, bar_w: f64, room: f64) -> Placement {
+    match choice {
+        Placement::Inside if bar_w >= MIN_BAR_PX && text_w + PAD_PX <= bar_w => choice,
+        Placement::Left | Placement::Right if text_w + PAD_PX <= room => choice,
+        _ => Placement::Hidden,
+    }
+}
+
 /// Whether the zoom is the weeks zoom or finer: the coarsest zoom that names bars.
 #[must_use]
 pub fn names_at(v: &Viewport) -> bool {
@@ -90,7 +103,7 @@ pub struct BarLabel {
     pub task: u32,
     /// The name.
     pub text: String,
-    /// Inside or right (a [`Placement::Hidden`] label is never stored).
+    /// Inside, left or right (a [`Placement::Hidden`] label is never stored).
     pub placement: Placement,
     /// Left edge of the text.
     pub x: f32,
@@ -100,9 +113,9 @@ pub struct BarLabel {
     pub right: f32,
     /// Width of the name, CSS pixels (for tests: the inputs of [`place`]).
     pub text_w: f32,
-    /// Room right of the bar for the name, CSS pixels (for tests): the free width up to the
-    /// canvas edge, less the link terminal's reach for a task bar. The name goes right when
-    /// `text_w + PAD_PX <= gap`.
+    /// Room on the chosen side of the bar, CSS pixels (for tests): the free width right of the
+    /// bar less the link terminal's reach for a task bar; for a Left label the free width left
+    /// of the bar less the arrow's reach. A name fits beside the bar when `text_w + PAD_PX <= gap`.
     pub gap: f32,
     /// Font size.
     pub px: f32,
@@ -131,8 +144,34 @@ pub struct Rows<'a> {
     /// the hovered bar's terminal is never under its name. Summary bars have no
     /// terminal and ignore it.
     pub terminal_reach: f64,
+    /// The host's side for every name (`Inside`, `Left` or `Right`); `None` places each name by [`place`].
+    pub position: Option<Placement>,
     /// Each proposed task's ghost ring, `(task, right edge in CSS pixels)`; a bar off the canvas has its name there.
     pub rings: &'a [(u32, f64)],
+}
+
+/// Where a name goes, and the room on its side in CSS pixels: the host's side when `position` is
+/// set, else [`place`]. `left` is the bar's left edge on the canvas and `gap` the free width right
+/// of the bar. A left name stays clear of the incoming arrow's stub and of the canvas's left edge,
+/// and has no room beside a proposal ghost ring (`ringed`).
+fn pick(
+    position: Option<Placement>,
+    text_w: f64,
+    bar_w: f64,
+    left: f64,
+    gap: f64,
+    reach: f64,
+    ringed: bool,
+) -> (Placement, f64) {
+    let Some(choice) = position else {
+        return (place(text_w, bar_w, gap, reach), gap - reach);
+    };
+    let room = match choice {
+        Placement::Left if ringed => 0.0,
+        Placement::Left => left - STUB,
+        _ => gap - reach,
+    };
+    (place_at(choice, text_w, bar_w, room), room)
 }
 
 /// Place the names of the bars `build` drew into `scene.bar_labels`. `name`
@@ -157,6 +196,7 @@ pub fn add_bar_labels<N: AsRef<str>>(
         highlight,
         theme,
         terminal_reach,
+        position,
         rings,
     } = rows;
     scene.bar_labels.clear();
@@ -196,19 +236,13 @@ pub fn add_bar_labels<N: AsRef<str>>(
         let text_w = f64::from(measure(task, text, px)) / dpr;
         let (left, right) = (x0.max(0.0), x1.min(width));
         let gap = (width - x1).max(0.0);
-        let reach = if summary.is_some() {
-            0.0
-        } else {
-            terminal_reach
-        };
-        let mut placement = place(text_w, right - left, gap, reach);
-        // Text taller than its bar does not go inside. `place` already chose beside the bar
-        // whenever the name fits there, so no room is left to try: the name is left out.
-        if placement == Placement::Inside && drawn < css_px {
-            placement = Placement::Hidden;
-        }
+        let reach = summary.map_or(terminal_reach, |_| 0.0);
+        // Text taller than its bar does not go inside, and no side is tried instead: the name is left out.
+        let bar_w = if drawn < css_px { 0.0 } else { right - left };
+        let (placement, room) = pick(position, text_w, bar_w, left, gap, reach, ring.is_some());
         let (x, clip, color) = match placement {
             Placement::Inside => (left + PAD_PX / 2.0, right, ink(scene, task, theme)),
+            Placement::Left => (x0 - STUB - PAD_PX / 2.0 - text_w, x0 - STUB, theme.text),
             Placement::Right => (x1 + reach + PAD_PX / 2.0, width, theme.text),
             Placement::Hidden => continue,
         };
@@ -229,7 +263,7 @@ pub fn add_bar_labels<N: AsRef<str>>(
             y: ((y0 + (bh - line) / 2.0) * dpr).round() as f32,
             right: (clip * dpr).round() as f32,
             text_w: text_w as f32,
-            gap: (gap - reach).max(0.0) as f32,
+            gap: room.max(0.0) as f32,
             px,
             color,
             done: done_ink(scene, task, theme)
@@ -339,6 +373,7 @@ mod tests {
             highlight: h,
             theme: &THEME,
             terminal_reach: REACH,
+            position: None,
             rings: &[],
         };
         add_bar_labels(&mut s, v, dpr, rows, names, width);

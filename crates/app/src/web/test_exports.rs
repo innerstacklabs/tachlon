@@ -167,7 +167,7 @@ impl App {
 
     /// The bar labels the last frame placed, for tests: an array of
     /// `{task, text, placement, x, y, right, textW, gap}` (x, y, right in physical
-    /// pixels; textW and gap in CSS pixels; gap is the room right of the bar for the name, less the link terminal's reach for a task bar, so a name goes right when `textW + 8 <= gap`; placement is "inside" or "right"). Read from the placement, not from pixels.
+    /// pixels; textW and gap in CSS pixels; gap is the room on the chosen side, less the terminal's or arrow's reach, so a name fits beside the bar when `textW + 8 <= gap`; placement is "inside", "left" or "right"). Read from the placement, not from pixels.
     pub fn test_bar_labels(&self) -> JsValue {
         let array = Array::new();
         for l in &self.bar_labels {

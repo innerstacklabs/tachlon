@@ -19,6 +19,25 @@ impl Session {
         self.bar_text = template.filter(|text| !text.is_empty());
     }
 
+    /// Set the host's side for every bar's text ("inside", "left" or "right").
+    ///
+    /// # Errors
+    /// A message naming the value when it is not one of the three.
+    pub fn set_bar_text_position(&mut self, name: &str) -> Result<(), String> {
+        use timeline::labels::Placement;
+        self.bar_text_position = Some(match name {
+            "inside" => Placement::Inside,
+            "left" => Placement::Left,
+            "right" => Placement::Right,
+            _ => {
+                return Err(format!(
+                    "barTextPosition {name:?} is not inside, left or right"
+                ));
+            }
+        });
+        Ok(())
+    }
+
     /// The text on task `task`'s bar: the host's template wins over its saved label without
     /// saving the computed text. Without a template, its non-blank label or own name is borrowed;
     /// absent or deleted tasks give an empty string. The table shows the name.

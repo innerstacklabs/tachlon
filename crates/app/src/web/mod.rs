@@ -249,6 +249,13 @@ impl App {
         self.session.set_bar_text(template);
     }
 
+    /// Set the side for every bar's text ("inside", "left" or "right"); another name throws.
+    pub fn set_bar_text_position(&mut self, name: &str) -> Result<(), JsError> {
+        self.session
+            .set_bar_text_position(name)
+            .map_err(|error| JsError::new(&error))
+    }
+
     /// Number of tasks.
     #[expect(
         clippy::cast_possible_truncation,
