@@ -104,13 +104,14 @@ pub(super) fn read_projects(
     let complete_type = table
         .column("def_complete_pct_type")
         .or_else(|| table.column("complete_pct_type"));
-    let (name, calendar, start, end, recalc, export) = (
+    let (name, calendar, start, end, recalc, export, base) = (
         table.column("proj_short_name"),
         table.column("clndr_id"),
         table.column("plan_start_date"),
         table.column("plan_end_date"),
         table.column("last_recalc_date"),
         table.column("export_flag"),
+        table.column("sum_base_proj_id"),
     );
     let mut out = Vec::with_capacity(table.len());
     let mut cells = Vec::with_capacity(table.field_count());
@@ -127,6 +128,7 @@ pub(super) fn read_projects(
             last_recalc_date: cell.optional(recalc, "last_recalc_date", parse_minutes),
             export_flag: cell.optional(export, "export_flag", parse_flag),
             complete_pct_type: cell.text(complete_type),
+            sum_base_proj_id: cell.optional(base, "sum_base_proj_id", parse_u32),
         });
     }
     Ok(out)

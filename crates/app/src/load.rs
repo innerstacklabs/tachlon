@@ -44,7 +44,7 @@ pub struct Loaded {
     /// The resources (name and units) per task in file order, empty for a task with none.
     /// Install it with [`Session::with_assignments`](crate::Session::with_assignments).
     pub resources: Vec<Vec<crate::Assigned>>,
-    /// The file's own baseline (MS Project's Baseline 0), when a task states one; install it with
+    /// The file's own baseline (MS Project's Baseline 0, or the baseline project of a P6 file), when a task states one; install it with
     /// [`Session::with_baseline`](crate::Session::with_baseline). Its entries hold no float.
     pub baseline: Option<Baseline>,
     /// How long each phase of the load took, from the caller's clock.

@@ -7,6 +7,7 @@ use crate::notes::{Notes, Section, note_actuals_after_data_date};
 use crate::range;
 use crate::units::{days_from_civil, format_minutes, weekday_of};
 use crate::xer_activities::{apply_project_start, build};
+use crate::xer_baseline::{self, Baseline};
 use crate::xer_calendars::XerCalendars;
 use crate::xer_codes;
 use crate::xer_links;
@@ -38,6 +39,7 @@ pub(crate) struct SelectedProject<'a> {
     pub(crate) project: &'a ProjectRow,
     pub(crate) default_calendar: CalendarId,
     pub(crate) start_instant: Option<i64>,
+    pub(crate) baseline: Baseline<'a>,
 }
 
 /// Parse a Primavera P6 XER document into an engine schedule.
@@ -84,6 +86,7 @@ pub fn parse_xer(bytes: &[u8], selection: &ProjectSelection) -> Result<Imported,
             project,
             default_calendar,
             start_instant,
+            baseline: xer_baseline::read(&data, project, origin_day),
         });
     }
     if !data.sched_options_rows.is_empty() {

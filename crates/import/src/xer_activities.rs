@@ -129,6 +129,12 @@ pub(crate) fn build(
                         remaining: None,
                     })?;
                     by_task_id.insert(activity.task_id, id);
+                    let (baseline_start, baseline_finish) = activity
+                        .task_code
+                        .as_deref()
+                        .and_then(|code| project.baseline.get(code))
+                        .copied()
+                        .unwrap_or_default();
                     (
                         id,
                         ImportedTask {
@@ -151,8 +157,8 @@ pub(crate) fn build(
                             actual_start: actuals.start,
                             actual_finish: actuals.finish,
                             remaining: actuals.remaining,
-                            baseline_start: None,
-                            baseline_finish: None,
+                            baseline_start,
+                            baseline_finish,
                             progress: xer_progress::percent(
                                 columns,
                                 project.project,

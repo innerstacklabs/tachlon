@@ -559,6 +559,7 @@ fn project(calendar: u32) -> ProjectRow {
         last_recalc_date: None,
         export_flag: Some(true),
         complete_pct_type: None,
+        sum_base_proj_id: None,
     }
 }
 

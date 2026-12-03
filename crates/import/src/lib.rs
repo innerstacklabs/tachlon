@@ -21,6 +21,7 @@ mod tasks;
 mod units;
 mod xer_activities;
 mod xer_activity_order;
+mod xer_baseline;
 mod xer_calendars;
 mod xer_codes;
 mod xer_import;
@@ -103,8 +104,10 @@ pub struct ImportedTask {
     /// of a task with an `ActualStart`. `None` when the file states none, and for everything else.
     pub remaining: Option<Minutes>,
     /// The task's saved baseline start, as an instant from the schedule origin: the `Start` of
-    /// the MSPDI `Baseline` numbered 0, negative when it falls before the origin. `None` when the
-    /// file states no baseline start, and always for XER tasks.
+    /// the MSPDI `Baseline` numbered 0, or for an XER activity the start of the same-ID activity
+    /// in the baseline project its project names (actual start where it has one, else planned);
+    /// negative when it falls before the origin. `None` when the file states no baseline start,
+    /// and for an XER summary.
     pub baseline_start: Option<Instant>,
     /// The task's saved baseline finish, as `baseline_start`. A baseline can state either date
     /// without the other.

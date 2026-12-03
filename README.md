@@ -20,7 +20,7 @@ Needs a browser with WebGPU or WebGL2 and hardware acceleration on: a current Ch
 
 **Try your own file.** Open the [live demo](https://app.tachlon.com), press Open… in the toolbar and choose your .xer or .xml file; it needs no install and no sign-in, and the file is read in your browser and sent nowhere. To read how long the open took, click the chart and press `s`.
 
-P6 baselines are not read yet; MS Project XML baselines are (baseline 0, start and finish). XER files have been tried on P6 version 19.12 only: if a P6 file does not open, [open an issue](https://github.com/innerstacklabs/tachlon/issues) with the version on its first line (`ERMHDR`), not the file.
+MS Project XML baselines (baseline 0) and P6 baselines (the baseline project in the file) are read, start and finish. XER files have been tried on P6 version 19.12 only: if a P6 file does not open, [open an issue](https://github.com/innerstacklabs/tachlon/issues) with the version on its first line (`ERMHDR`), not the file.
 
 ## Why Tachlon
 
@@ -50,7 +50,7 @@ Prefer to do it yourself? See [Install by hand](#install-by-hand).
 - **Scheduling.** Four link types with lag and lead, dates recomputed from the links whenever an edit can move them, critical path, eight constraint types, working calendars with holidays and a calendar per task, baselines with variance, progress against a data date, summary tasks and milestones.
 - **Answers.** Schedule-quality checks, what-if, "why does this task start here", and a comparison with an earlier file.
 - **Editing.** A task dialog, inline cells, drag to move, resize and link, grouping, and undo and redo.
-- **Files.** Opens Primavera P6 XER and MS Project XML inside the browser, with no server or conversion service for you to run. The [live demo](https://app.tachlon.com) reads your file in the browser and sends it nowhere. On the hosted app, press Open… in the toolbar and choose your .xer or .xml. To check for yourself that the file goes nowhere, open the browser's developer tools and watch the Network tab while you open it: no upload appears. A test, [hosted-no-upload.test.ts](packages/gantt/tests-node/hosted-no-upload.test.ts), fails if the hosted app's own source adds an upload (run `node --test tests-node/hosted-no-upload.test.ts` in `packages/gantt`). Ctrl+S saves a `.gantt` file that Ctrl+O opens again, and Export… writes an XER or MS Project XML file; the Export window lists what that file leaves out. [What an open keeps and drops](docs/IMPORT.md#what-an-open-keeps-and-drops) lists each item: P6 baselines and resources are not read, an MS Project open shows resource names only, and an exported XER does not go back into P6 intact, because it leaves out activity codes, baselines, deadlines and the tables the open skipped. Exports Excel, PDF and PNG, and prints with a header, page numbers and a legend.
+- **Files.** Opens Primavera P6 XER and MS Project XML inside the browser, with no server or conversion service for you to run. The [live demo](https://app.tachlon.com) reads your file in the browser and sends it nowhere. On the hosted app, press Open… in the toolbar and choose your .xer or .xml. To check for yourself that the file goes nowhere, open the browser's developer tools and watch the Network tab while you open it: no upload appears. A test, [hosted-no-upload.test.ts](packages/gantt/tests-node/hosted-no-upload.test.ts), fails if the hosted app's own source adds an upload (run `node --test tests-node/hosted-no-upload.test.ts` in `packages/gantt`). Ctrl+S saves a `.gantt` file that Ctrl+O opens again, and Export… writes an XER or MS Project XML file; the Export window lists what that file leaves out. [What an open keeps and drops](docs/IMPORT.md#what-an-open-keeps-and-drops) lists each item: P6 resources are not read, an MS Project open shows resource names only, and an exported XER does not go back into P6 intact, because it leaves out activity codes, baselines, deadlines and the tables the open skipped. Exports Excel, PDF and PNG, and prints with a header, page numbers and a legend.
 - **Display.** 50,000 tasks open and scroll. Zoom from years to hours, light and dark themes, a color per bar, keyboard navigation, screen-reader access to the bars, translated text and right-to-left layout.
 
 Every feature is a row in [Compared](#compared).
@@ -134,7 +134,7 @@ Tachlon next to Bryntum Gantt, DHTMLX Gantt and Syncfusion Gantt on scheduling, 
 | 3 | Critical path | Yes | Ent only | PRO only | Yes |
 | 4 | Eight constraint types (ASAP, ALAP, SNET, SNLT, FNET, FNLT, must start on, must finish on) | Yes | Core, Ent | PRO only | Yes |
 | 5 | Working calendars with holidays, and a calendar per task | Yes | Project calendar: All; task calendars: Core, Ent | Whole-chart working time: Both; project, resource and task calendars: PRO only | Project working time only |
-| 6 | Baseline with variance | Yes: MS Project XML baselines; P6 baselines are not read yet | Ent only | PRO only | Yes |
+| 6 | Baseline with variance | Yes: MS Project XML and P6 baselines | Ent only | PRO only | Yes |
 | 7 | Progress: percent complete, actual start and finish | Yes | All | Both | Yes |
 | 8 | Summary tasks in an outline | Yes | All | Both | Yes |
 | 9 | Milestones | Yes | All | Both | Yes |
@@ -194,7 +194,7 @@ Tachlon next to Bryntum Gantt, DHTMLX Gantt and Syncfusion Gantt on scheduling, 
 <summary>What it does not do yet</summary>
 
 - Split tasks, a resource workload view and custom bar templates (rows 10, 13 and 36 above).
-- Native `.mpp` files: save as MS Project XML. P6 baselines are not read yet, and XER files have been tried on P6 version 19.12 only ([docs/IMPORT.md](docs/IMPORT.md)).
+- Native `.mpp` files: save as MS Project XML. XER files have been tried on P6 version 19.12 only ([docs/IMPORT.md](docs/IMPORT.md)).
 - Resource leveling: Tachlon moves no task to fix an overload, and a P6 open reads no resources. When a file opens, one line in the panel of what was not read counts the in-progress activities whose dates in the file differ from the dates Tachlon computes; the repository records no such count for a real P6 schedule.
 - Speed is measured on Apple machines and one Dell laptop so far; Windows, tablets and phones are not measured yet, no CI job runs on Windows, and no test covers the install's Windows branch.
 - The [open issues](https://github.com/innerstacklabs/tachlon/issues) list the work.

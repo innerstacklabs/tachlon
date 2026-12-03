@@ -4,6 +4,7 @@ use xer::ProjectRow;
 
 use super::ProjectSelection;
 use crate::notes::{Notes, Section};
+use crate::xer_baseline::{baseline_ids, baseline_of};
 use crate::{ImportError, XerProject};
 
 pub(super) fn select_projects<'a>(
@@ -17,7 +18,7 @@ pub(super) fn select_projects<'a>(
         .iter()
         .filter(|project| project.exported)
         .collect();
-    let candidate_ids: HashSet<u32> = if exported.is_empty() {
+    let marked: HashSet<u32> = if exported.is_empty() {
         notes.add(
             Section::Project,
             "No project in the file is marked for export, so every project was read; no dates are affected",
@@ -26,6 +27,15 @@ pub(super) fn select_projects<'a>(
         summaries.iter().map(|project| project.proj_id).collect()
     } else {
         exported.iter().map(|project| project.proj_id).collect()
+    };
+    // A project that another project names in `sum_base_proj_id` is that project's baseline, not a
+    // candidate, whatever its `export_flag`; if that leaves none, every marked project is one.
+    let baselines = baseline_ids(data);
+    let not_baselines: HashSet<u32> = marked.difference(&baselines).copied().collect();
+    let candidate_ids = if not_baselines.is_empty() {
+        marked
+    } else {
+        not_baselines
     };
 
     let requested: HashSet<u32> = match selection {
@@ -58,10 +68,18 @@ pub(super) fn select_projects<'a>(
         .iter()
         .filter(|project| requested.contains(&project.proj_id))
         .collect();
+    let read_as_baseline: HashSet<u32> = selected
+        .iter()
+        .filter_map(|project| baseline_of(project, data))
+        .collect();
     for project in &data.project_rows {
         if !requested.contains(&project.proj_id) {
             let id = project.proj_id.to_string();
-            notes.add(Section::Project, "Projects that were not chosen, or are not marked for export, were not read; the dates of the projects that were read are not affected", Some(&id));
+            if read_as_baseline.contains(&project.proj_id) {
+                notes.add(Section::Project, "The project is the baseline of a project that was read: it was read only for that project's baseline dates, matched by activity ID, and not as a project of its own", Some(&id));
+            } else {
+                notes.add(Section::Project, "Projects that were not chosen, or are not marked for export, were not read; the dates of the projects that were read are not affected", Some(&id));
+            }
         }
     }
     Ok(selected)

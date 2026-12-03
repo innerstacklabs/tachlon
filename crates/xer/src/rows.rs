@@ -34,6 +34,8 @@ pub struct ProjectRow {
     /// The project's default percent complete type, raw (`CP_Drtn`, `CP_Phys`, `CP_Units`), from
     /// `def_complete_pct_type` or else `complete_pct_type`.
     pub complete_pct_type: Option<String>,
+    /// The project that holds this project's baseline, from `sum_base_proj_id`.
+    pub sum_base_proj_id: Option<u32>,
 }
 
 /// A typed row from the XER `PROJWBS` table.
