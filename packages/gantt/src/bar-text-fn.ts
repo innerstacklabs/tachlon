@@ -18,6 +18,7 @@ export function createBarTexts(app: Pick<PublicApp, "task_members" | "save" | "s
     }
   };
   const send = (pairs: [string, string | null][]): void => {
+    pairs = [...new Map(pairs)];
     const set = pairs.filter((pair): pair is [string, string] => pair[1] !== null);
     app.set_bar_texts(set.map(([key]) => key), set.map(([, answer]) => answer), pairs.flatMap(([key, answer]) => (answer === null ? [key] : [])));
   };

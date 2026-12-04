@@ -36,6 +36,14 @@ test("changes computes only updated or created tasks and clears deletes in one b
   expect(calls).toEqual([[["a", "Ana"]], [["b", "Bo"], ["a", null]], [["missing", null]]]);
 });
 
+test("the last change per task wins within a batch", () => {
+  const { texts, calls } = fixture((task) => `text: ${task.name}`);
+  texts.changes([change("delete", "a"), change("create", "a")]);
+  expect(new Map(calls[0] as [string, string | null][]).get("a")).toBe("text: Ana");
+  texts.changes([change("create", "a"), change("delete", "a")]);
+  expect(new Map(calls[1] as [string, string | null][]).get("a")).toBeNull();
+});
+
 test("throws and non-strings clear the text and report once across later failures", () => {
   let mode = 0;
   const { texts, calls, errors } = fixture(() => { if (mode++ !== 1) throw new Error("no"); return 7 as unknown as string; });
