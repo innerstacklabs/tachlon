@@ -39,7 +39,7 @@ export function toApp(app: PublicApp, unit: MountOptions["durationUnit"], dateFo
   try { separate = records.map((record) => (typeof record === "object" && record !== null && !Array.isArray(record) ? toSeparate(record as Record<string, unknown>, true) : record)); } catch (err) { return Object.freeze({ ok: false, reason: "badRecords", message: `Nothing changed: ${(err as Error).message}` }); }
   const timed = timedDate(dateForm, separate);
   if (timed !== undefined) return timed;
-  for (const record of separate) { const { icon, key } = (record ?? {}) as Record<string, unknown>; if (icon !== undefined && icon !== null && !(TASK_ICONS as readonly unknown[]).includes(icon)) return Object.freeze({ ok: false, reason: "badValue", message: `Nothing changed: icon ${JSON.stringify(icon)} of task ${key} is not one of ${TASK_ICONS.join(", ")}.` }); }
+  for (const [at, record] of separate.entries()) { const { icon, key } = (record ?? {}) as Record<string, unknown>; if (icon !== undefined && icon !== null && !(TASK_ICONS as readonly unknown[]).includes(icon)) return Object.freeze({ ok: false, reason: "badValue", record: at, member: "icon", ...(typeof key === "string" ? { key } : {}), message: `Nothing changed: icon ${JSON.stringify(icon)} of task ${key} is not one of ${TASK_ICONS.join(", ")}.` }); }
   const day = unit === "hours" || unit === "minutes" || !records.some(hasTime) ? () => 0 : dayOfKey(app);
   const inMinutes = (record: unknown): unknown => (hasTime(record) ? { ...record, ...Object.fromEntries(TIMED.flatMap((member) => (typeof record[member] === "number" ? [[member, toMinutes(record[member], unit, day((record as { key?: unknown }).key))]] : []))) } : record);
   return separate.map(inMinutes);

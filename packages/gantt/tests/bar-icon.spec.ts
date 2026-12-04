@@ -13,7 +13,7 @@ test("update places only the named task's icon and refuses an unknown icon witho
   expect([label.icon, label.lead > 0]).toEqual(["star", true]);
   expect(labels.filter((label) => label.task !== task).length).toBeGreaterThan(0);
   expect(labels.filter((label) => label.task !== task).every((label) => label.icon === null)).toBe(true);
-  expect(await page.evaluate(() => window.gantt!.api!.update([{ key: "icon-task", icon: "bogus" } as never]))).toMatchObject({ ok: false, message: expect.stringContaining("flag, star, warning, check, dot") });
+  expect(await page.evaluate(() => window.gantt!.api!.update([{ key: "icon-task", icon: "bogus" } as never]))).toMatchObject({ ok: false, reason: "badValue", record: 0, member: "icon", key: "icon-task", message: expect.stringContaining("flag, star, warning, check, dot") });
   await g.nextFrame(3);
   expect((await placedLabels(page)).find((label) => label.task === task)!.icon).toBe("star");
 });
