@@ -83,6 +83,7 @@ mod variance;
 mod view;
 mod what_moves;
 mod whatif;
+pub mod workload;
 
 pub use compare::{CompareError, CompareReport, FILE_ONLY_MAX};
 pub use fit::fitted_timeline;
