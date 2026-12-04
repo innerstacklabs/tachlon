@@ -300,6 +300,7 @@ const { rowCount } = chart.state(); // `chart.on("change", ...)` fires when it m
 - `chart.exportImage({ page: n })` downloads a 2112 by 1632 pixel picture of printed page n (the first by default) as `<name>.png`, or `<name>-page-<n>.png` past the first; a page that does not exist, or a number that is not whole, rejects. `chart.printedPages()` returns how many pages print, the last page this takes.
 - `chart.printOn("a4")` opens the print dialog for that paper (`"letter"` or `"a4"`), for this one print.
 - `chart.newSchedule()` replaces the schedule with an empty one, asking first when changes are unsaved.
+- `chart.workload({ by, from, to })` reads resource rows of `{ percent, over }` cells by day or Monday-through-Sunday week (averaged over in-range days); `over` means above 100% capacity, `to` is exclusive, and the date range is capped at 3,660 days.
 - `chart.checks()` counts the schedule's quality checks (`missingLogic`, `openEnds`), with no pass or fail.
 - `chart.backend()` says whether `"WebGPU"` or `"WebGL2"` is drawing.
 - `chart.state()` reads what a toolbar shows: the filters, row and task counts, zoom and selection.
