@@ -8,6 +8,7 @@ use crate::{
     DragInfo, RowFilter, Selection, dates, fitted_timeline, history, lookahead, moved, range,
 };
 use engine::{Moved, Schedule, Solution, TaskId};
+use std::collections::HashMap;
 use timeline::scene::LinkIndex;
 use timeline::{Summaries, Theme, Timeline};
 
@@ -132,6 +133,7 @@ pub struct Session {
     pub(crate) free_float_shown: bool,
     /// The host's bar-text template (`set_bar_text`); `reopen` carries it on.
     pub(crate) bar_text: Option<String>,
+    pub(crate) bar_texts: HashMap<String, String>,
     /// The host's side for the bar text ([`Session::set_bar_text_position`]); `reopen` carries it on.
     pub(crate) bar_text_position: Option<timeline::labels::Placement>,
 }
@@ -167,6 +169,7 @@ impl Session {
             group: None,
             free_float_shown: false,
             bar_text: None,
+            bar_texts: HashMap::new(),
             bar_text_position: None,
             rows_stale: false,
             kept_leaves: None,
@@ -316,6 +319,7 @@ impl Session {
         session.texts.clone_from(&self.texts);
         session.free_float_shown = self.free_float_shown;
         session.bar_text.clone_from(&self.bar_text);
+        session.bar_texts.clone_from(&self.bar_texts);
         session.bar_text_position = self.bar_text_position;
         session.host.read_only = self.host.read_only;
         session.host.before_edit.clone_from(&self.host.before_edit);

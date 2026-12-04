@@ -57,6 +57,7 @@ export interface GanttEvents {
    * A file could not be opened, a frame failed, or WebGPU failed and the chart started again on WebGL2 in its root (`backend`, once, with
    * the reason), or the page's `beforeEdit` function threw or answered with a promise (`beforeEdit`, not fatal, the change refused); `message` is the line a person sees. `fatal`: the chart has stopped (a panic, frames that keep failing, or a switch to
    * WebGL2 that could not start), and only a reload of the page brings it back; the host decides whether to do that.
+   * The page's `barText` function threw or answered a non-string (`barText`, not fatal, once).
    * A save the host refused puts the edits back and fires `error` once with the source `save` and a `SaveError`.
    */
   error: { source: Exclude<ErrorSource, "save">; message: string; fatal: boolean; projects?: readonly PickerProject[] } | (SaveError & { projects?: undefined });
@@ -71,7 +72,7 @@ export interface GanttEvents {
 }
 
 /** What an `error` event is about. */
-export type ErrorSource = "open" | "frame" | "backend" | "beforeEdit" | "save";
+export type ErrorSource = "open" | "frame" | "backend" | "beforeEdit" | "barText" | "save";
 
 /** The events a key of the chart asks for: the host acts on them. */
 export type KeyRequest = "find" | "toggle-status" | "choose-file" | "toggle-keys";
@@ -122,6 +123,7 @@ export interface EventReads {
   ref(task: number): string | undefined;
   /** Put a commit's changes in the unit and date form the host mounted with (`formChanges`). */
   form(changes: readonly Stamped[]): Change[];
+  changed?: (changes: readonly Change[]) => void;
 }
 
 /** `App.take_commits` read as an `edit` carries it: each commit's changes folded to one per record, in the host's unit and date form. */
@@ -198,6 +200,7 @@ export function createEvents(reads: () => EventReads): Events { // oxlint-disabl
         if (s.revision !== before.revision || released) {
           // A held bar makes no commit until its release, which can leave the revision where the last frame had it: it reads too.
           const read = dragging ? { commits: [], snapshot: false, seq } : parseCommits(reads().commits(), reads().form);
+          if (!dragging) reads().changed?.(read.commits.flatMap((commit) => commit.changes));
           seq = read.seq;
           const snapshot = read.snapshot || (!dragging && lost);
           if (!dragging) lost = false;

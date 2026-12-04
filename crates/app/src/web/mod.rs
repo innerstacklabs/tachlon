@@ -249,6 +249,16 @@ impl App {
         self.session.set_bar_text(template);
     }
 
+    /// Give the tasks with `keys` the `texts` in the same order, and take the text off the tasks with `cleared` keys (their label or name shows again).
+    pub fn set_bar_texts(&mut self, keys: Vec<String>, texts: Vec<String>, cleared: Vec<String>) {
+        let set = keys
+            .into_iter()
+            .zip(texts)
+            .map(|(key, text)| (key, Some(text)));
+        let clear = cleared.into_iter().map(|key| (key, None));
+        self.session.set_bar_texts(set.chain(clear).collect());
+    }
+
     /// Set the side for every bar's text ("inside", "left" or "right"); another name throws.
     pub fn set_bar_text_position(&mut self, name: &str) -> Result<(), JsError> {
         self.session

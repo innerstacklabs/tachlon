@@ -18,6 +18,9 @@ import type { FilterInputs, ViewState } from "./view-state.js";
 export const DENSITIES: readonly NonNullable<MountOptions["density"]>[] = ["compact", "normal", "roomy"];
 export const BAR_TEXT_POSITIONS: readonly NonNullable<MountOptions["barTextPosition"]>[] = ["inside", "left", "right"];
 
+/** The task key, name and custom row members in the host's field names. */
+export type BarTextTask = { key: string; name: string } & Readonly<Record<string, unknown>>;
+
 /** What the before-edit function is asked: the action (`kind`), what made it, the session slots of the tasks it touches and the changes it would make, as the `edit` event writes them. A change whose value is not known yet has no `new`. */
 export interface BeforeEditChange { kind: string; source: CommitSource; tasks: readonly number[]; changes: readonly Change[] }
 
@@ -117,8 +120,11 @@ export interface MountOptions<F extends Fields | undefined = undefined> {
   /** How tall the rows are: `"compact"` (20 px), `"normal"` (24 px) or `"roomy"` (40 px). The bars, the table's rows, hit testing, keyboard paging and print follow one height, which the chart writes on the root as `--gantt-row-h` for the host's own layout. Read once, when the chart starts: to change it, mount again. Any other value rejects `mount` with a `RangeError` before it touches the root.
    * @defaultValue `"normal"` */
   density?: "compact" | "normal" | "roomy";
-  /** The text every bar shows, built from its own task. A template such as `{name} · {percent}%`: holes are `name`, `id` (activity ID), `start`, `finish`, `duration`, `percent` (no `%`), `resources` and `label`, in the chart's date and number formats; unknown names stay as typed, and `{{` and `}}` are literal braces. Overrides the saved label without saving computed text; absent or empty uses the label or name. Read once, when the chart starts: to change it, mount again. */
-  barText?: string;
+  /** The text every bar shows, built from its own task. A template such as `{name} · {percent}%`: holes are `name`, `id` (activity ID), `start`, `finish`, `duration`, `percent` (no `%`), `resources` and `label`, in the chart's date and number formats; unknown names stay as typed, and `{{` and `}}` are literal braces. Overrides the saved label; absent or empty uses the label or name.
+   * A function runs in the page for each task that loads or changes (load, setData, update, edit, undo, redo), and gets the key, name and custom members in the host's names.
+   * Its string is not saved. A throw or a non-string leaves that bar's text as without the option and fires one error event, source barText. An edit's text shows one frame later.
+   * Read once, when the chart starts: to change the template or function, mount again. */
+  barText?: string | ((task: BarTextTask) => string);
   /** Where each bar's text goes. Absent: inside when it fits, else right of the bar, else none. A chosen side that does not fit hides that bar's text. Read once, when the chart starts: to change it, mount again. Any other value rejects `mount` with a `RangeError`. */
   barTextPosition?: "inside" | "left" | "right";
   /** Named sets of dates the chart holds from its first frame, each as `setBaseline(records, name)` would hold it, with no undo step and no unsaved mark: `name` is a text of at least one character and `records` are read as `setBaseline` reads them. A name or a record `setBaseline` refuses rejects `mount` with a `MountError`. Baselines a file or document holds stay, and one under the same name is replaced. A chart that starts again on WebGL2 keeps what it holds. */
