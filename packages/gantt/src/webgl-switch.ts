@@ -297,6 +297,7 @@ export async function mountSwitching( // oxlint-disable-line max-lines-per-funct
     exportXerLeftOut: () => now().exportXerLeftOut(),
     exportMspdi: () => now().exportMspdi(),
     checks: () => now().checks(),
+    workload: (query) => now().workload(query),
     backend: () => now().backend(),
     state: () => now().state(),
     filterInputs: () => now().filterInputs(),

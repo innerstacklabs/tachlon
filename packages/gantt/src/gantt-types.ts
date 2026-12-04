@@ -5,7 +5,7 @@ import type { Constraint } from "./constraint-form.js";
 import type { LinkField, TaskField } from "./field-map.js";
 import type { ScheduleOptions } from "./adapters/dhtmlx.js";
 import type { Send } from "./assistant/loop.js";
-import type { PageSize } from "./api.js";
+import type { PageSize, WorkloadQuery, WorkloadRow } from "./api.js";
 import type { Commands } from "./commands.js";
 import type { Refusal } from "./edit-result.js";
 import type { ChecksReport, ExportResult, LoadResult, LoadSource } from "./document.js";
@@ -213,6 +213,8 @@ export interface Gantt<F extends Fields | undefined = undefined> extends HasOn {
   exportMspdi(): ExportResult;
   /** The schedule-quality counts of the open schedule, as the Checks panel lists them: no pass or fail, just the counts. Reads the session and changes nothing; ask it when the panel opens, not every frame. */
   checks(): ChecksReport;
+  /** Read-only rows of `{ resource, cells }` for each resource with booked work, each cell `{ percent, over }`: `over` means booked percent above 100 (every resource has 100% capacity for now). `by` is "day" or "week" (Monday through Sunday, averaged over in-range days); `from` and `to` are YYYY-MM-DD days, `to` the first day not counted. Throws with the reason for a bad `by`, a bad date, `to` not after `from` or a range over 3,660 days. Changes nothing: no edit, no event, computed only when called. */
+  workload(query: WorkloadQuery): WorkloadRow[];
   /** The backend that is drawing: `"WebGL2"` once a WebGPU failure has switched the chart. */
   backend(): "WebGPU" | "WebGL2";
   /** The view state a toolbar shows: the filters, the lookahead window, the row and task counts, the zoom level, the selection, the move report and the backend. `on("change")` fires when it changes. */

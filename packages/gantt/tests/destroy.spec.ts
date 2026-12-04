@@ -33,6 +33,7 @@ interface Chart {
   exportXer(): unknown;
   exportMspdi(): unknown;
   checks(): unknown;
+  workload(query: { by: "day"; from: string; to: string }): unknown;
 }
 
 const HOST = `<!doctype html>
@@ -266,6 +267,7 @@ test("a second destroy changes nothing, and every other method refuses once the 
       exportXer: () => gantt.exportXer(),
       exportMspdi: () => gantt.exportMspdi(),
       checks: () => gantt.checks(),
+      workload: () => gantt.workload({ by: "day", from: "2026-03-02", to: "2026-03-05" }),
       backend: () => gantt.backend(),
     };
     for (const [method, call] of Object.entries(syncCalls)) {
@@ -294,6 +296,7 @@ test("a second destroy changes nothing, and every other method refuses once the 
     exportXer: "this chart was destroyed",
     exportMspdi: "this chart was destroyed",
     checks: "this chart was destroyed",
+    workload: "this chart was destroyed",
     backend: "this chart was destroyed",
   });
   expect(result.saveType, "the chart has no save method: the download is `download`, and `save` is free for the host").toBe("undefined");

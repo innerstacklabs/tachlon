@@ -8,6 +8,16 @@ use web_sys::js_sys::JSON;
 
 #[wasm_bindgen]
 impl App {
+    /// Read resource rows as JSON, each with `resource` and `{ percent, over }` cells.
+    /// Takes `by` ("day" or "week") and YYYY-MM-DD `from` and exclusive `to` dates,
+    /// at most 3,660 days apart. Throws `JsError` for a bad by, date or range,
+    /// changing nothing. Reads only, computed when asked and never on an edit.
+    pub fn workload(&self, by: &str, from: &str, to: &str) -> Result<String, JsError> {
+        self.session
+            .workload_json(by, from, to)
+            .map_err(|e| JsError::new(&e))
+    }
+
     /// The task table's rows `first..last` (clamped to the schedule) as a
     /// JSON array of `[task, start, finish, float in minutes or null,
     /// critical, kind]`, where kind is 0 for a leaf, 1 for an expanded

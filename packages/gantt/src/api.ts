@@ -12,6 +12,13 @@ import type { App } from "./wasm/app.js";
  */
 export type PublicApp = Pick<App, Exclude<keyof App, `test_${string}`>>;
 
+/** Booked percent and whether it strictly exceeds capacity (100% for every resource for now). */
+export interface WorkloadCell { percent: number; over: boolean }
+/** One resource with booked work and its day or week cells. */
+export interface WorkloadRow { resource: string; cells: WorkloadCell[] }
+/** Day or Monday-through-Sunday week cells for YYYY-MM-DD dates in [from, to), at most 3,660 days. */
+export interface WorkloadQuery { by: "day" | "week"; from: string; to: string }
+
 /** What `App.status()` returns. */
 export interface Status {
   backend: string;

@@ -13,7 +13,65 @@ pub enum By {
     Week,
 }
 
+/// The largest date window accepted by the workload JSON query.
+pub const MAX_RANGE_DAYS: i64 = 3_660;
+
+/// Whether booked percent strictly exceeds the resource's capacity.
+#[must_use]
+pub fn is_over(percent: f64) -> bool {
+    percent > f64::from(crate::resources::FULL_UNITS)
+}
+
 impl Session {
+    /// Read resource rows and their percent/over cells as JSON for `[from, to)`.
+    /// Takes day or week cells and real YYYY-MM-DD dates, at most 3,660 days apart.
+    ///
+    /// # Errors
+    /// The reason, as a sentence, for a `by` that is not `day` or `week`, a date that is not a real
+    /// `YYYY-MM-DD`, a `to` not after `from`, or a range over [`MAX_RANGE_DAYS`].
+    pub fn workload_json(&self, by: &str, from: &str, to: &str) -> Result<String, String> {
+        let by = match by {
+            "day" => By::Day,
+            "week" => By::Week,
+            _ => return Err("by must be \"day\" or \"week\"".into()),
+        };
+        let day = |text: &str, field: &str| {
+            text.is_ascii()
+                .then(|| self.parse_lookahead_day(text))
+                .flatten()
+                .map(|t| t.div_euclid(DAY))
+                .ok_or_else(|| format!("{field} must be a real YYYY-MM-DD date"))
+        };
+        let (from, to) = (day(from, "from")?, day(to, "to")?);
+        if to <= from {
+            return Err("to must be after from".into());
+        }
+        if to - from > MAX_RANGE_DAYS {
+            return Err(format!(
+                "workload range must be at most {MAX_RANGE_DAYS} days"
+            ));
+        }
+        let rows = self
+            .workload(by, from, to)
+            .into_iter()
+            .map(|(name, cells)| {
+                let cells = cells
+                    .into_iter()
+                    .map(|percent| {
+                        format!(r#"{{"percent":{percent},"over":{}}}"#, is_over(percent))
+                    })
+                    .collect::<Vec<_>>()
+                    .join(",");
+                format!(
+                    r#"{{"resource":{},"cells":[{cells}]}}"#,
+                    crate::json::quote(&name)
+                )
+            })
+            .collect::<Vec<_>>()
+            .join(",");
+        Ok(format!("[{rows}]"))
+    }
+
     /// Sum booked percentages by resource in `from_day..to_day`, relative to the origin Monday.
     /// Only live leaves with positive-length spans count, on their own calendar's working days.
     /// Week cells average their in-range days, including unbooked days before the origin.
@@ -138,6 +196,49 @@ mod tests {
             || 0.0,
         )
         .with_assignments(tasks.iter().map(|t| t.2.clone()).collect())
+    }
+
+    #[test]
+    fn capacity_is_strict() {
+        assert!(is_over(150.0));
+        assert!(is_over(100.000_000_1));
+        assert!(!is_over(100.0));
+        assert!(!is_over(99.9));
+    }
+
+    #[test]
+    fn json_marks_over_capacity_days() {
+        let a = |units| Assigned {
+            name: "Crew".into(),
+            units,
+        };
+        let s = session(&[5], &[(2 * 540, 0, vec![a(100)]), (540, 0, vec![a(50)])]);
+        assert_eq!(
+            s.workload_json("day", "2026-01-05", "2026-01-07").unwrap(),
+            r#"[{"resource":"Crew","cells":[{"percent":150,"over":true},{"percent":100,"over":false}]}]"#
+        );
+    }
+
+    #[test]
+    fn json_refuses_invalid_queries_and_caps_the_range() {
+        let s = session(&[5], &[]);
+        for (by, from, to, problem) in [
+            ("month", "2026-01-05", "2026-01-06", "by"),
+            ("day", "not a date", "2026-01-06", "from"),
+            ("day", "2026-01-05", "2026-02-30", "to"),
+            ("day", "2026-01-05", "2026-01-05", "to must be after from"),
+            ("day", "2026-01-06", "2026-01-05", "to must be after from"),
+        ] {
+            assert!(s.workload_json(by, from, to).unwrap_err().contains(problem));
+        }
+        let last = s.origin().day_text(MAX_RANGE_DAYS * DAY);
+        let beyond = s.origin().day_text((MAX_RANGE_DAYS + 1) * DAY);
+        assert_eq!(s.workload_json("day", "2026-01-05", &last).unwrap(), "[]");
+        assert!(
+            s.workload_json("day", "2026-01-05", &beyond)
+                .unwrap_err()
+                .contains("3660")
+        );
     }
 
     #[test]
