@@ -28,11 +28,8 @@ impl App {
             for percent in percentages {
                 let cell = Object::new();
                 put(&cell, "percent", &JsValue::from_f64(percent));
-                put(
-                    &cell,
-                    "over",
-                    &JsValue::from_bool(crate::workload::is_over(percent)),
-                );
+                let over = crate::workload::is_over(percent);
+                put(&cell, "over", &JsValue::from_bool(over));
                 cells.push(&cell);
             }
             put(&row, "cells", &cells);
