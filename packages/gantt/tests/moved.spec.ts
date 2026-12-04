@@ -5,8 +5,9 @@ import { dpr } from "./support/knobs";
 
 // What moved (gs#428, story S4 of #309): after a duration edit the chart draws a dashed outline at the old place of
 // every moved task, for about 4 seconds, and then it is gone. The pixels are read from screenshots of the canvas, so
-// this checks the shader's ring, not only the draw list. There is no clock control in the page, so the spec waits in
-// real time (about 6 s).
+// this checks the shader's ring, not only the draw list. The spec holds the report while it screenshots the outline,
+// then releases it and waits for the fade (about 4.4 s), so a slow runner changes how long the test takes and not what
+// the two screenshots show.
 
 // The 43-row ledger fixture of the Rust tests (`crates/app/tests/moved.rs`): editing task 16 to ten working days moves
 // eight other tasks and the finish by seven days.
@@ -46,22 +47,32 @@ test("a duration edit outlines the old places of the moved tasks for four second
     const leaves = rows.map((r, row) => ({ row, r })).filter(({ r }) => r[5] === 0 && r[0] !== task);
     const was = leaves.map(({ row }) => app.row_start(row)!);
     app.set_duration(task, "10d");
+    app.set_moved_hold(true);
     // A leaf that moved: where its bar began, and where its bar begins now (the old top edge left of that is uncovered).
     const moved = leaves
       .map(({ row }, i) => ({ row, x0: app.x_of(was[i]), nowX0: app.x_of(app.row_start(row)!), moves: app.row_start(row)! !== was[i] }))
       .filter((m) => m.moves);
-    return { at: Date.now(), moved, status: window.gantt!.status() };
+    return { moved, status: window.gantt!.status() };
   }, EDITED);
   expect(edit.status.moved?.others, "the edit moved other tasks").toBeGreaterThan(0);
+  await g.nextFrame(3);
+  expect((await g.status()).moved?.alpha, "the report is shown while the test holds it").toBe(1);
 
-  const shot = async (after: number): Promise<Png> => {
-    await page.waitForTimeout(Math.max(0, edit.at + after - Date.now()));
+  const shot = async (name: string): Promise<Png> => {
     const buf = await page.locator("#timeline").screenshot();
-    await testInfo.attach(`at-${after}ms`, { body: buf, contentType: "image/png" });
+    await testInfo.attach(name, { body: buf, contentType: "image/png" });
     return decodePng(buf);
   };
-  const during = await shot(1_000);
-  const gone = await shot(5_500);
+  const during = await shot("held");
+  const released = await page.evaluate(() => {
+    window.gantt!.app.set_moved_hold(false);
+    return performance.now();
+  });
+  await page.waitForFunction(() => window.gantt!.status().moved?.alpha === 0, undefined, { timeout: 15_000 });
+  const held = await page.evaluate((t) => performance.now() - t, released);
+  expect(held, "the report stays four seconds after the release, then fades out").toBeGreaterThanOrEqual(4_000);
+  await g.nextFrame(3);
+  const gone = await shot("faded");
 
   // The top edge of a normal bar: half the row, centred. Where the two shots differ along the old top edge, left of the
   // moved bar, is the outline: dashes with gaps between. Take the moved task with the most of it.
