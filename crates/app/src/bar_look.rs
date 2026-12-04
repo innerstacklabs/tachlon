@@ -14,6 +14,12 @@ impl timeline::scene::BarColors for Session {
 }
 
 impl Session {
+    /// The host's icon for a live task, or none for an absent or deleted task.
+    #[must_use]
+    pub fn bar_icon(&self, task: u32) -> Option<timeline::icons::Icon> {
+        let meta = self.meta.get(task as usize)?;
+        meta.icon.filter(|_| self.is_live(TaskId(task)))
+    }
     /// Set the host's bar-text template; `None` or an empty string restores labels or names.
     pub fn set_bar_text(&mut self, template: Option<String>) {
         self.bar_text = template.filter(|text| !text.is_empty());

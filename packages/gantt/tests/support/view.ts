@@ -33,6 +33,8 @@ export interface PlacedLabel {
   right: number;
   textW: number;
   gap: number;
+  icon: string | null;
+  lead: number;
   expect: string;
   minutes: number;
 }
@@ -134,7 +136,7 @@ export async function shot(page: Page, testInfo: TestInfo, name: string): Promis
 export const placedLabels = (page: Page): Promise<PlacedLabel[]> =>
   page.evaluate(() => {
     const app = window.gantt!.app;
-    const labels = app.test_bar_labels() as { task: number; text: string; placement: string; x: number; y: number; right: number; textW: number; gap: number }[];
+    const labels = app.test_bar_labels() as { task: number; text: string; placement: string; x: number; y: number; right: number; textW: number; gap: number; icon: string | null; lead: number }[];
     return labels.map((label) => ({
       ...label,
       expect: app.task_label(label.task),

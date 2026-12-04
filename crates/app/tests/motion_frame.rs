@@ -152,6 +152,7 @@ fn from_the_solution(session: &Session) -> Scene {
             rings: &[],
         },
         |task| session.task_label(task),
+        |_| None,
         measure,
     );
     scene

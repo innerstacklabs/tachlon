@@ -169,6 +169,7 @@ pub fn generate(seed: u64, n: usize) -> Vec<TaskMeta> {
                 floor: None,
                 color: None,
                 label: None,
+                icon: None,
                 key: None,
                 physical: None,
             });
@@ -188,6 +189,7 @@ pub fn generate(seed: u64, n: usize) -> Vec<TaskMeta> {
                 floor: None,
                 color: None,
                 label: None,
+                icon: None,
                 key: None,
                 physical: None,
             });
@@ -206,6 +208,7 @@ pub fn generate(seed: u64, n: usize) -> Vec<TaskMeta> {
                 floor: None,
                 color: None,
                 label: None,
+                icon: None,
                 key: None,
                 physical: None,
             });

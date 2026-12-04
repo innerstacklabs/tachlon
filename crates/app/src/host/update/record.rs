@@ -61,9 +61,11 @@ fn opaque(text: &str) -> Option<[u8; 4]> {
 }
 
 impl Values {
-    /// Set `color` (`"#rrggbb"`) or `label` (text) to what `value` says (`null` for none), or `None` when `value` is not one.
+    /// Read `color` ("#rrggbb"), `label` (text) or `icon` (a known name), `null` for none; `None` means invalid.
     pub(super) fn read_look(&mut self, name: &str, value: &Value) -> Option<()> {
         match (name, value) {
+            ("icon", Value::Null) => self.icon = None,
+            ("icon", text) => self.icon = Some(timeline::icons::Icon::from_name(text.as_str()?)?),
             ("label", Value::Null) => self.label = None,
             ("label", text) => self.label = Some(text.as_str()?.to_owned()),
             (_, Value::Null) => self.color = None,
@@ -72,13 +74,13 @@ impl Values {
         Some(())
     }
 
-    /// The first of `color` and `label` that `self` sets otherwise than `old` holds it. Neither is an edit, so
-    /// neither can be an undo step.
+    /// The first changed look member, in color, label, icon order; no undo step holds these values.
     pub(super) fn look_changed(&self, old: &Values) -> Option<&'static str> {
         if self.color != old.color {
             return Some("color");
         }
-        (self.label != old.label).then_some("label")
+        let icon = (self.icon != old.icon).then_some("icon");
+        (self.label != old.label).then_some("label").or(icon)
     }
 }
 
@@ -95,6 +97,7 @@ impl Session {
             resources: self.resources(task).to_vec(),
             color: meta.color,
             label: meta.label.clone(),
+            icon: meta.icon,
             progress: None,
             percent: None,
         }

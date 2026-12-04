@@ -240,6 +240,7 @@ impl Session {
             floor: None,
             color: None,
             label: None,
+            icon: None,
             key: None,
             physical: None,
         });
@@ -412,6 +413,7 @@ mod tests {
                 floor: None,
                 color: None,
                 label: None,
+                icon: None,
                 key: None,
                 physical: None,
             });

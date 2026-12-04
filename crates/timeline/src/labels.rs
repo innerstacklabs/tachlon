@@ -13,8 +13,12 @@
 //! and is tested natively with a fake measure.
 
 use crate::axis::{Level, levels_for};
+use crate::icons::Icon;
 use crate::scene::bar_color::{done_ink, ink};
-use crate::scene::{DIM, Highlight, STUB, Scene, bar_extent, bar_height, bar_top, span_extent};
+use crate::scene::bars::icon_code;
+use crate::scene::{
+    DIM, Highlight, Rect, STUB, Scene, bar_extent, bar_height, bar_top, span_extent,
+};
 use crate::summary::Summaries;
 use crate::viewport::Viewport;
 use crate::{HIDDEN_ROW, Theme};
@@ -24,6 +28,8 @@ use engine::TaskDates;
 pub const MIN_ROW_PX: f64 = 16.0;
 /// Room a name needs beyond its own width, CSS pixels: 4 on each side.
 pub const PAD_PX: f64 = 8.0;
+/// Space between an icon and its text, CSS pixels.
+pub const ICON_GAP_PX: f64 = 3.0;
 /// Bars with less visible width than this, CSS pixels, get no label: a name
 /// beside a sliver is clutter, not information.
 pub const MIN_BAR_PX: f64 = 8.0;
@@ -115,10 +121,16 @@ pub struct BarLabel {
     pub text_w: f32,
     /// Room on the chosen side of the bar, CSS pixels (for tests): the free width right of the
     /// bar less the link terminal's reach for a task bar; for a Left label the free width left
-    /// of the bar less the arrow's reach. A name fits beside the bar when `text_w + PAD_PX <= gap`.
+    /// of the bar less the arrow's reach. The text, icon lead and [`PAD_PX`] must fit this gap.
     pub gap: f32,
     /// Font size.
     pub px: f32,
+    /// Icon before the text, if any.
+    pub icon: Option<Icon>,
+    /// Icon size plus gap, physical pixels; zero without an icon.
+    pub lead: f32,
+    /// Top of the icon square, centered on the bar and rounded to physical pixels.
+    pub icon_top: f32,
     /// Text colour, straight alpha.
     pub color: [f32; 4],
     /// For a name inside a bar whose progress quad ends at physical x `.0`: the colour of the part
@@ -174,12 +186,14 @@ fn pick(
     (place_at(choice, text_w, bar_w, room), room)
 }
 
-/// Place the names of the bars `build` drew into `scene.bar_labels`. `name`
-/// gives the text of a task; `measure(task, text, px)` gives the width in
-/// physical pixels of `text` at `px` physical pixels.
+/// Place bar names and optional icons; `measure(task, text, px)` gives physical-pixel text width.
 #[expect(
     clippy::cast_possible_truncation,
     reason = "the font size and every name position are physical-pixel values: a name is placed only inside or beside a bar on the canvas, far under f32's 2^24 exact range"
+)]
+#[expect(
+    clippy::too_many_lines,
+    reason = "labels are placed and colored in visible row order"
 )]
 pub fn add_bar_labels<N: AsRef<str>>(
     scene: &mut Scene,
@@ -187,6 +201,7 @@ pub fn add_bar_labels<N: AsRef<str>>(
     dpr: f64,
     rows: Rows<'_>,
     name: impl Fn(u32) -> N,
+    icon: impl Fn(u32) -> Option<Icon>,
     mut measure: impl FnMut(u32, &str, f32) -> f32,
 ) {
     let Rows {
@@ -234,12 +249,23 @@ pub fn add_bar_labels<N: AsRef<str>>(
             continue;
         }
         let text_w = f64::from(measure(task, text, px)) / dpr;
+        let icon = icon(task);
+        let lead_css = icon.map_or(0.0, |_| css_px + ICON_GAP_PX);
+        let lead = icon.map_or(0.0, |_| px + (ICON_GAP_PX * dpr) as f32);
         let (left, right) = (x0.max(0.0), x1.min(width));
         let gap = (width - x1).max(0.0);
         let reach = summary.map_or(terminal_reach, |_| 0.0);
         // Text taller than its bar does not go inside, and no side is tried instead: the name is left out.
         let bar_w = if drawn < css_px { 0.0 } else { right - left };
-        let (placement, room) = pick(position, text_w, bar_w, left, gap, reach, ring.is_some());
+        let (placement, room) = pick(
+            position,
+            text_w + lead_css,
+            bar_w,
+            left,
+            gap,
+            reach,
+            ring.is_some(),
+        );
         let (x, clip, color) = match placement {
             Placement::Inside => (left + PAD_PX / 2.0, right, ink(scene, task, theme)),
             Placement::Left => (x0 - STUB - PAD_PX / 2.0 - text_w, x0 - STUB, theme.text),
@@ -255,19 +281,49 @@ pub fn add_bar_labels<N: AsRef<str>>(
             Some(_) if placement == Placement::Inside => theme.bar_text,
             _ => color,
         };
+        let lead_x = lead * f32::from(placement != Placement::Left);
         scene.bar_labels.push(BarLabel {
             task,
             text: text.to_string(),
             placement,
-            x: (x * dpr).round() as f32,
+            x: (x * dpr).round() as f32 + lead_x,
             y: ((y0 + (bh - line) / 2.0) * dpr).round() as f32,
             right: (clip * dpr).round() as f32,
             text_w: text_w as f32,
             gap: room.max(0.0) as f32,
             px,
+            icon,
+            lead,
+            icon_top: icon.map_or(0.0, |_| {
+                (y0 * dpr + (bh * dpr - f64::from(px.round())) / 2.0).round() as f32
+            }),
             color,
             done: done_ink(scene, task, theme)
                 .filter(|_| placement == Placement::Inside && highlight.is_none()),
+        });
+    }
+}
+
+/// Append the icons after any adjustments to the labels' text positions.
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "icon radius codes are the integers -4 to -8, exact in f32"
+)]
+pub fn add_label_icons(scene: &mut Scene) {
+    for label in &scene.bar_labels {
+        let Some(icon) = label.icon else { continue };
+        let s = label.px.round();
+        let x = label.x - label.lead;
+        let color = label
+            .done
+            .filter(|d| x + s / 2.0 < d.0)
+            .map_or(label.color, |d| d.1);
+        scene.rects.push(Rect {
+            pos: [x, label.icon_top],
+            size: [s, s],
+            color,
+            radius: icon_code(icon) as f32,
+            stroke: 0.0,
         });
     }
 }
@@ -376,7 +432,7 @@ mod tests {
             position: None,
             rings: &[],
         };
-        add_bar_labels(&mut s, v, dpr, rows, names, width);
+        add_bar_labels(&mut s, v, dpr, rows, names, |_| None, width);
         s
     }
 

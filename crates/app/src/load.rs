@@ -262,6 +262,7 @@ pub fn load_bytes(
             floor: task.floor,
             color: None,
             label: None,
+            icon: None,
             key: None,
             physical: task.physical,
         })

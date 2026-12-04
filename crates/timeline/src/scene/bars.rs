@@ -6,6 +6,7 @@ use super::{
     BRACKET_BAR, BRACKET_H, BRACKET_TICK, Backdrop, Builder, MIN_SHADE_DAY_PX, RowMarks, Scene,
     TAG_TEXT, bar_extent, bar_height, bar_top, span_extent,
 };
+use crate::icons::Icon;
 use crate::summary::Summaries;
 use crate::viewport::Viewport;
 use crate::{HIDDEN_ROW, Theme};
@@ -14,6 +15,19 @@ use engine::{DAY, TaskDates};
 /// The `Rect::radius` that marks a diamond: the shader reads -1 as "draw the quad as a diamond"
 /// (below it, -2 and -3 are arrowhead triangles), so `Rect` keeps its layout.
 pub(super) const DIAMOND: f64 = -1.0;
+
+/// Icons take codes `ICON_BASE`, `ICON_BASE - 1`, ... in `Icon::ALL` order, below arrowheads.
+pub(crate) const ICON_BASE: f64 = -4.0;
+
+pub(crate) fn icon_code(icon: Icon) -> f64 {
+    ICON_BASE - f64::from(icon as u8)
+}
+
+pub(crate) fn icon_of(radius: f32) -> Option<Icon> {
+    Icon::ALL
+        .into_iter()
+        .find(|&i| (f64::from(radius) - icon_code(i)).abs() < 0.5)
+}
 
 /// The width, CSS pixels, of the cap a start constraint puts on its bar's left edge, or a finish
 /// constraint on its right edge.

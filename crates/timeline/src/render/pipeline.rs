@@ -11,7 +11,7 @@ struct VOut {
     @builtin(position) clip: vec4<f32>,
     @location(0) color: vec4<f32>,
     // Offset from the quad's top-left corner, its size, its corner radius (-1 marks a
-    // diamond, -2 and -3 a triangle) and its ring width (0 fills the quad), physical pixels.
+    // diamond, -2 and -3 a triangle, -4 to -8 an icon) and its ring width (0 fills the quad), physical pixels.
     @location(1) local: vec2<f32>,
     @location(2) @interpolate(flat) size: vec2<f32>,
     @location(3) @interpolate(flat) radius: f32,
@@ -54,6 +54,11 @@ fn fs(in: VOut) -> @location(0) vec4<f32> {
     }
     let half_size = in.size * 0.5;
     if (in.radius < 0.0) {
+        if (in.radius < -3.5) {
+            let index = u32(round(-in.radius)) - 4u;
+            return vec4<f32>(in.color.rgb,
+                in.color.a * icon_cover(index, in.local / in.size, in.size.x));
+        }
         if (in.radius < -1.5) {
             // An arrowhead: a triangle in the quad, its base on the left edge and its tip in the
             // middle of the right (-2), or mirrored (-3). Each edge distance is in pixels along
@@ -108,9 +113,10 @@ pub(super) struct Rects {
 
 impl Rects {
     pub(super) fn new(device: &wgpu::Device, format: wgpu::TextureFormat) -> Rects {
+        let source = format!("{SHADER}{}", crate::icons::wgsl());
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("rects"),
-            source: wgpu::ShaderSource::Wgsl(SHADER.into()),
+            source: wgpu::ShaderSource::Wgsl(source.into()),
         });
         let uniforms = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("uniforms"),

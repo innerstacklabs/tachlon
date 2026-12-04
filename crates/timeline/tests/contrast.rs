@@ -98,6 +98,7 @@ fn a_highlighted_bars_name_is_drawn_in_bar_text() {
                 rings: &[],
             },
             |_| "name",
+            |_| None,
             |_, _, _| 20.0,
         );
         let label = &s.bar_labels[0];

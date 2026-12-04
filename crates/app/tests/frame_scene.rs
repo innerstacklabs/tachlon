@@ -61,6 +61,7 @@ fn by_hand(session: &Session) -> Scene {
             rings: &[],
         },
         |task| session.task_label(task),
+        |_| None,
         measure,
     );
     scene

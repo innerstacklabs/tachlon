@@ -266,6 +266,7 @@ fn scene_uses_the_theme() {
             rings: &[],
         },
         |task| ["inside", "outside", "summary"][task as usize],
+        |_| None,
         |task, _, _| if task == 0 { 20.0 } else { 40.0 },
     );
     let inside = scene
