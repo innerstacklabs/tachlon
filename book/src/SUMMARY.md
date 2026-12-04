@@ -9,6 +9,7 @@
 - [Give it your data and keep your own ids](dev-data.md)
 - [Listen for edits and save them](dev-save.md)
 - [Make it read-only and theme it](dev-look.md)
+- [Text on the bars](dev-text-on-bars.md)
 - [Load and save P6 and MS Project files](dev-files.md)
 - [Run the engine in Node](dev-node.md)
 - [Give an AI assistant the engine tools](dev-assistant.md)
