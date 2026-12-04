@@ -18,6 +18,7 @@
 #[path = "architecture/main.rs"]
 mod architecture;
 mod assign_key;
+mod bar_icon;
 mod bar_text;
 mod baseline;
 mod baseline_add;

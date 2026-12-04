@@ -6,7 +6,7 @@ import type { PlacedLabel } from "../tests/support/view.ts";
 
 test("the geometry check fails a name drawn on its bar, past the next bar, off the canvas, or out of its bar", () => {
   const label = (over: Partial<PlacedLabel>): PlacedLabel => ({
-    task: 1, text: "A", placement: "right", x: 108, y: 0, right: 600, textW: 50, gap: 400, expect: "A", minutes: 480, ...over,
+    task: 1, text: "A", placement: "right", x: 108, y: 0, right: 600, textW: 50, gap: 400, icon: null, lead: 0, expect: "A", minutes: 480, ...over,
   });
   const bar = (task: number, x: number, width: number, y = 0): DrawnBar => ({ task, x, y, width, height: 16 });
   const bars = [bar(1, 20, 80), bar(2, 300, 40), bar(3, 20, 80, 24)];

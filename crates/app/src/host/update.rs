@@ -59,6 +59,7 @@ pub(super) struct Values {
     pub(super) resources: Vec<Assigned>,
     color: Option<[u8; 4]>,
     label: Option<String>,
+    icon: Option<timeline::icons::Icon>,
     pub(super) progress: Option<Progress>,
     pub(super) percent: Option<u8>,
 }
@@ -88,7 +89,7 @@ impl Session {
     /// applies every record's `duration`, `start`, `snet`, limits and `name` first and works each `progress` out
     /// against the plan those leave, as the typed dialog does field by field: a call that mixes progress
     /// with a duration, start, snet or limit in any record solves twice, and any other call once. `actualStart` and `actualFinish` take a date or `null` (a date alone is read as plain data reads it: the first working minute of the day, and the end of its last) and `remaining` a whole number of working minutes or `null`; a record that gives `remaining` with `progress` (beside an actual finish, `progress` sets nothing; beside an actual start with none, it sets the remaining work as a typed percent does (none for `0`, `0` for `100`) and drops a finish the task held, as a mount of the same task reads them), an actual finish before the start, a finish or remaining (unless `unstartedRemaining` is on) with no actual start, or an actual after the data date is refused. A member a
-    /// record leaves out keeps its value. `color` (`"#rrggbb"`) and `label` (text) set the bar's look, `null` for none; no undo step holds them, so `host_edit` refuses a record that changes either (`notUpdatable`). `hostStart`, `hostFinish`, `hostLateStart`, `hostLateFinish`, `hostFloat`, `hostFreeFloat` and `hostCritical`, what the host computed, set nothing and are named in `differs` when the chart computed otherwise (a day alone compares the day, a finish's day being its last minute's; a float is in working days of the task's calendar, and may have a fraction). `mso` and `mfo`, the pins, are read and never set: one that equals what the task's pin holds (`null` with no such pin) changes nothing, and any other is `notUpdatable`, as is every other member, `alap` included.
+    /// record leaves out keeps its value. `color` (`"#rrggbb"`), `label` (text) and `icon` (flag, star, warning, check or dot) set the bar's look, `null` for none; no undo step holds them, so `host_edit` refuses a record that changes any of them (`notUpdatable`). `hostStart`, `hostFinish`, `hostLateStart`, `hostLateFinish`, `hostFloat`, `hostFreeFloat` and `hostCritical`, what the host computed, set nothing and are named in `differs` when the chart computed otherwise (a day alone compares the day, a finish's day being its last minute's; a float is in working days of the task's calendar, and may have a fraction). `mso` and `mfo`, the pins, are read and never set: one that equals what the task's pin holds (`null` with no such pin) changes nothing, and any other is `notUpdatable`, as is every other member, `alap` included.
     ///
     /// # Errors
     ///
@@ -186,7 +187,7 @@ impl Session {
         Ok((updated, planned))
     }
 
-    /// The first record of `planned` whose Undo would be refused: one that changes a color or label (no undo step
+    /// The first record of `planned` whose Undo would be refused: one that changes a color, label or icon (no undo step
     /// holds them), or whose put-back the profile check of Undo's gate refuses (`notAllowed`, what it names in
     /// `member`): the same function answers, so no copy of it can fall behind.
     fn undo_refusal(&self, planned: &[Written]) -> Result<(), UpdateError> {
@@ -298,7 +299,7 @@ impl Session {
                     rename.check_typed().map_err(refused)?;
                     text.clone_into(&mut new.name);
                 }
-                "color" | "label" => new.read_look(name, value).ok_or_else(bad)?,
+                "color" | "label" | "icon" => new.read_look(name, value).ok_or_else(bad)?,
                 "resources" => new.resources = resources_of(at, value)?,
                 "actualStart" | "actualFinish" | "remaining" => {
                     let given = actuals.get_or_insert(held);
@@ -340,7 +341,7 @@ impl Session {
         }
         let meta = &mut self.meta[task.0 as usize];
         values.name.clone_into(&mut meta.name);
-        (meta.color, meta.label) = (values.color, values.label.clone());
+        (meta.color, meta.label, meta.icon) = (values.color, values.label.clone(), values.icon);
         let slot = task.0 as usize;
         if self.resources.len() <= slot {
             self.resources.resize_with(slot + 1, Vec::new);

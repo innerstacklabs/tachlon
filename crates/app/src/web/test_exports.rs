@@ -166,7 +166,7 @@ impl App {
     }
 
     /// The bar labels the last frame placed, for tests: an array of
-    /// `{task, text, placement, x, y, right, textW, gap}` (x, y, right in physical
+    /// `{task, text, placement, x, y, right, textW, gap, icon, lead}` (icon is a name or null; x, y, right, lead in physical
     /// pixels; textW and gap in CSS pixels; gap is the room on the chosen side, less the terminal's or arrow's reach, so a name fits beside the bar when `textW + 8 <= gap`; placement is "inside", "left" or "right"). Read from the placement, not from pixels.
     pub fn test_bar_labels(&self) -> JsValue {
         let array = Array::new();
@@ -180,6 +180,12 @@ impl App {
             set(&object, "right", JsValue::from_f64(f64::from(l.right)));
             set(&object, "textW", JsValue::from_f64(f64::from(l.text_w)));
             set(&object, "gap", JsValue::from_f64(f64::from(l.gap)));
+            set(
+                &object,
+                "icon",
+                l.icon.map_or(JsValue::NULL, |i| i.name().into()),
+            );
+            set(&object, "lead", JsValue::from_f64(f64::from(l.lead)));
             array.push(&object);
         }
         array.into()

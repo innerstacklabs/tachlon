@@ -2,14 +2,15 @@
 //!
 //! Coordinates are the scene's physical pixels, unchanged; the caller sets the `viewBox`.
 
+use super::bars::icon_of;
 use super::links::TRIANGLE_RIGHT;
 use super::{Label, Rect, Scene};
 use std::fmt::Write;
 
 /// Write `scene` as one `<g>`: each [`Rect`] in draw order, then each [`Label`].
 ///
-/// A rect is a `<rect>` (radius as `rx`, alpha as `fill-opacity`). A negative radius is a diamond
-/// `<polygon>` in the quad; a triangle marker is a three-point `<polygon>`: the tip, then the two
+/// A rect is a `<rect>` (radius as `rx`, alpha as `fill-opacity`). An icon uses its shared polygon;
+/// a diamond is a `<polygon>` in the quad; a triangle marker is a three-point `<polygon>`: the tip, then the two
 /// base corners. A rect with a `stroke` is a dashed ring of that width just inside the
 /// quad's edge. A label is a `<text>` clipped at its `right`; text is escaped.
 #[must_use]
@@ -53,7 +54,11 @@ fn shape(out: &mut String, rect: &Rect) {
         (rect.size[1] - 2.0 * inset).max(0.0),
     );
     let marker = f64::from(rect.radius);
-    if marker < TRIANGLE_RIGHT + 0.5 {
+    if let Some(icon) = icon_of(rect.radius) {
+        let at = |&(px, py): &(f32, f32)| format!("{},{}", x + px * w, y + py * h);
+        let points: Vec<_> = icon.points().iter().map(at).collect();
+        let _ = write!(out, "<polygon points=\"{}\"", points.join(" "));
+    } else if marker < TRIANGLE_RIGHT + 0.5 {
         // The tip, then the two corners of its base.
         let (tip, base, cy) = if marker > TRIANGLE_RIGHT - 0.5 {
             (x + w, x, y + h / 2.0)

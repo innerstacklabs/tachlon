@@ -198,6 +198,7 @@ pub(super) fn read_task(value: &Value) -> Field<(Task, TaskMeta, u8, Vec<Assigne
             .transpose()?,
         key: key_of(value)?.map(str::to_string),
         physical,
+        icon: None,
     };
     let resources = (value.get("resources")).map_or(Ok(Vec::new()), read_resources)?;
     Ok((task, meta, percent, resources))

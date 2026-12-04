@@ -10,6 +10,7 @@
 
 pub mod axis;
 mod hover;
+pub mod icons;
 mod jump;
 pub mod labels;
 pub mod names;

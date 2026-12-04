@@ -64,6 +64,7 @@ fn edges(bar_ratio: f64, dpr: f64, reach: f64) -> (f32, f32) {
             rings: &[],
         },
         |_| "name",
+        |_| None,
         |_, _, px| px * 4.0,
     );
     let label = &s.bar_labels[0];

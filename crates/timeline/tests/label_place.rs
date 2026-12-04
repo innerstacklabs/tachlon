@@ -48,7 +48,7 @@ fn scene_labels_stay_on_the_chosen_side() {
             position: Some(choice),
             rings: &[],
         };
-        labels::add_bar_labels(&mut s, &v, 2.0, rows, |_| "name", |_, _, _| 100.0);
+        labels::add_bar_labels(&mut s, &v, 2.0, rows, |_| "name", |_| None, |_, _, _| 100.0);
         assert_eq!(s.bar_labels.len(), shown, "{choice:?} at {start}");
         if let Some(label) = s.bar_labels.first() {
             assert_eq!(label.placement, Left);

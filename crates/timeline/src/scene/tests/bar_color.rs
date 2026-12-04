@@ -59,7 +59,7 @@ fn build(theme: &Theme, c: [f32; 4], d: &[TaskDates], dpr: f64) -> Scene {
         position: None,
         rings: &[],
     };
-    add_bar_labels(&mut s, &v, dpr, rows, |_| "name", |_, _, _| 600.0);
+    add_bar_labels(&mut s, &v, dpr, rows, |_| "name", |_| None, |_, _, _| 600.0);
     s
 }
 

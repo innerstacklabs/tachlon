@@ -17,7 +17,7 @@ use engine::{Calendar, Instant, Task, TaskDates};
 
 mod backdrop;
 pub(crate) mod bar_color;
-mod bars;
+pub(crate) mod bars;
 mod baseline;
 mod constraint;
 mod header;
@@ -54,7 +54,7 @@ pub struct Rect {
     pub color: [f32; 4],
     /// Corner radius in physical pixels; the shader rounds the corners with a
     /// signed distance field and clamps it to half the shorter side. 0 is square. Below 0 is a
-    /// marker, not a size: -1 a diamond, -2 a triangle with its tip on the right, -3 on the left.
+    /// marker, not a size: -1 a diamond, -2 a triangle with its tip on the right, -3 on the left, -4 to -8 an icon.
     pub radius: f32,
     /// Ring width in physical pixels: 0 fills the quad; above 0 the shader draws a dashed ring
     /// of this width just inside the quad's edge (the move outline).

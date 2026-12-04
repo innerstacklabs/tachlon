@@ -43,6 +43,7 @@ impl Session {
                 rings: &rings,
             },
             |task| self.bar_label(task),
+            |task| self.bar_icon(task),
             measure,
         );
         // A name sits beside a proposed task's ghost ring, not inside it, unless the ring ends before the name starts.
@@ -60,14 +61,14 @@ impl Session {
             if l.placement == Placement::Left {
                 continue;
             }
-            let mut x = px(edge + pad);
+            let mut x = px(edge + pad) + l.lead;
             if l.placement == Placement::Inside {
                 // A name inside its bar stays put until the ring's edge is past the name's left.
-                if px(edge) <= l.x {
+                if px(edge) <= l.x - l.lead {
                     continue;
                 }
                 // Beside the bar as well as the ring, in the ink of a name beside a bar.
-                x = x.max(l.right + px(pad));
+                x = x.max(l.right + px(pad) + l.lead);
                 (l.placement, l.right) = (Placement::Right, px(timeline.viewport.width));
                 l.color[..3].copy_from_slice(&self.theme().text[..3]);
                 l.done = None;
@@ -76,12 +77,13 @@ impl Session {
             // A name steps past a link arrow it would sit on.
             let w = px(f64::from(l.text_w));
             while let Some(a) = scene.rects[arrows.clone()].iter().find(|a| {
-                (a.pos[0] < l.x + w && a.pos[0] + a.size[0] > l.x)
+                (a.pos[0] < l.x + w && a.pos[0] + a.size[0] > l.x - l.lead)
                     && (a.pos[1] < l.y + l.px && a.pos[1] + a.size[1] > l.y)
             }) {
-                l.x = a.pos[0] + a.size[0] + px(pad);
+                l.x = a.pos[0] + a.size[0] + px(pad) + l.lead;
             }
         }
+        timeline::labels::add_label_icons(&mut scene);
         self.add_move_outlines(&mut scene);
         self.add_baseline_bars(&mut scene);
         self.add_overlay_bars(&mut scene);

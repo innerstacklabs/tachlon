@@ -87,6 +87,7 @@ pub fn demo_layout(n: usize) -> DemoLayout {
             floor: None,
             color: None,
             label: None,
+            icon: None,
             key: None,
             physical: None,
             parent: task.parent.map(|parent| wbs[parent.0 as usize]),
