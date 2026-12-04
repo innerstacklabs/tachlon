@@ -12,6 +12,13 @@ import type { App } from "./wasm/app.js";
  */
 export type PublicApp = Pick<App, Exclude<keyof App, `test_${string}`>>;
 
+/** One cell: booked percent, and whether it is above capacity. */
+export interface WorkloadCell { percent: number; over: boolean }
+/** One resource and its cells. */
+export interface WorkloadRow { resource: string; cells: WorkloadCell[] }
+/** What `Gantt.workload` takes: `to` is the first day not counted. */
+export interface WorkloadQuery { by: "day" | "week"; from: string; to: string }
+
 /** What `App.status()` returns. */
 export interface Status {
   backend: string;

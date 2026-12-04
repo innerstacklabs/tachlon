@@ -4,10 +4,40 @@ use super::App;
 use crate::meta::{self, TaskMeta};
 use engine::TaskId;
 use wasm_bindgen::prelude::*;
-use web_sys::js_sys::JSON;
+use web_sys::js_sys::{Array, JSON, Object, Reflect};
 
 #[wasm_bindgen]
 impl App {
+    /// Read an array of resource rows, each with `resource` and `{ percent, over }` cells.
+    /// Takes `by` ("day" or "week") and YYYY-MM-DD `from` and exclusive `to` dates,
+    /// at most 3,660 days apart. Throws `JsError` for a bad by, date or range,
+    /// changing nothing. Reads only, computed when asked and never on an edit.
+    pub fn workload(&self, by: &str, from: &str, to: &str) -> Result<JsValue, JsError> {
+        fn put(object: &Object, key: &str, value: &JsValue) {
+            let _ = Reflect::set(object, &JsValue::from_str(key), value);
+        }
+        let workload = self
+            .session
+            .workload_query(by, from, to)
+            .map_err(|e| JsError::new(&e))?;
+        let rows = Array::new();
+        for (resource, percentages) in workload {
+            let row = Object::new();
+            put(&row, "resource", &JsValue::from_str(&resource));
+            let cells = Array::new();
+            for percent in percentages {
+                let cell = Object::new();
+                put(&cell, "percent", &JsValue::from_f64(percent));
+                let over = crate::workload::is_over(percent);
+                put(&cell, "over", &JsValue::from_bool(over));
+                cells.push(&cell);
+            }
+            put(&row, "cells", &cells);
+            rows.push(&row);
+        }
+        Ok(rows.into())
+    }
+
     /// The task table's rows `first..last` (clamped to the schedule) as a
     /// JSON array of `[task, start, finish, float in minutes or null,
     /// critical, kind]`, where kind is 0 for a leaf, 1 for an expanded
