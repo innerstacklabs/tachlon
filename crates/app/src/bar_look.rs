@@ -19,6 +19,16 @@ impl Session {
         self.bar_text = template.filter(|text| !text.is_empty());
     }
 
+    /// Set or remove the host's computed text for each task key.
+    pub fn set_bar_texts(&mut self, texts: Vec<(String, Option<String>)>) {
+        for (key, text) in texts {
+            match text {
+                Some(text) => self.bar_texts.insert(key, text),
+                None => self.bar_texts.remove(&key),
+            };
+        }
+    }
+
     /// Set the host's side for every bar's text ("inside", "left" or "right").
     ///
     /// # Errors
@@ -38,8 +48,8 @@ impl Session {
         Ok(())
     }
 
-    /// The text on task `task`'s bar: the host's template wins over its saved label without
-    /// saving the computed text. Without a template, its non-blank label or own name is borrowed;
+    /// The text on task `task`'s bar: the host's computed text or template wins over its
+    /// saved label without saving the computed text. Otherwise its non-blank label or name is borrowed;
     /// absent or deleted tasks give an empty string. The table shows the name.
     #[must_use]
     pub fn bar_label(&self, task: u32) -> Cow<'_, str> {
@@ -48,6 +58,9 @@ impl Session {
             Some(label) if self.is_live(TaskId(task)) && !label.trim().is_empty() => label,
             _ => self.task_label(task),
         };
+        if let Some(text) = self.host_bar_text(task) {
+            return Cow::Borrowed(text);
+        }
         let Some(template) = self
             .bar_text
             .as_deref()

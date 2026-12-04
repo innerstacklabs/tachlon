@@ -71,6 +71,7 @@ fn busy_session() -> Session {
     old.set_theme(Theme::dark());
     old.set_free_float_shown(true);
     old.set_bar_text(Some("{name}!".into()));
+    old.set_bar_texts(vec![("host-key".into(), Some("Host text".into()))]);
     old.set_bar_text_position("left").unwrap();
     let leaves: Vec<u32> = old
         .timeline()
@@ -244,6 +245,7 @@ fn reopen_decides_every_session_field() {
         texts: _, // read through `say` below
         free_float_shown,
         bar_text,
+        bar_texts,
         bar_text_position,
     } = &fresh;
 
@@ -285,6 +287,7 @@ fn reopen_decides_every_session_field() {
     // CARRIED: the page's choice to show the free float column, which it keeps across a file.
     assert!(*free_float_shown);
     assert_eq!(bar_text.as_deref(), Some("{name}!"));
+    assert!(bar_texts.contains_key("host-key"));
     assert_eq!(*bar_text_position, Some(timeline::labels::Placement::Left));
 
     // CARRIED: the host's refusal sentences.

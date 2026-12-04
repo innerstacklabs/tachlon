@@ -91,7 +91,12 @@ async function main(): Promise<void> { // oxlint-disable-line max-lines-per-func
       // A panic leaves the module unusable, so this page starts again: on WebGL2 when WebGPU panicked, as it is otherwise.
       restart: (why) => (why !== null && !forceWebgl ? fallBackToWebgl(why) : location.reload()),
     });
-    const gantt = await mount(root, { schedule, forceWebgl, barText: params.get("barText") ?? undefined, barTextPosition: (params.get("barTextPosition") ?? undefined) as MountOptions["barTextPosition"], beforeEdit: params.has("beforeEdit") ? () => undefined : undefined });
+    const gantt = await mount(root, { schedule, forceWebgl, barText: params.has("barTextFn") ? (task) => `#${task.key} ${task.name}` : params.get("barText") ?? undefined, barTextPosition: (params.get("barTextPosition") ?? undefined) as MountOptions["barTextPosition"], beforeEdit: params.has("beforeEdit") ? () => undefined : undefined });
+    if (params.has("barTextFn")) {
+      const document = gantt.toDocument() as { tasks: { key?: string }[] };
+      document.tasks.forEach((task, i) => { task.key ??= `demo-${i}`; });
+      await gantt.load({ document });
+    }
     installChrome(gantt, root);
     gantt.on("toggle-status", statusLine.toggle);
   } catch (err) {

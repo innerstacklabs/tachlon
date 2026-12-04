@@ -53,7 +53,7 @@ const component = defineComponent({
     wasmUrl: { type: null as unknown as PropType<NonNullable<MountOptions["wasmUrl"]>>, default: undefined },
     locale: { type: String, default: undefined },
     density: { type: String as PropType<NonNullable<MountOptions["density"]>>, default: undefined },
-    barText: { type: String, default: undefined },
+    barText: { type: [String, Function] as PropType<MountOptions["barText"]>, default: undefined },
     barTextPosition: { type: String as PropType<NonNullable<MountOptions["barTextPosition"]>>, default: undefined },
     baselines: { type: Array as PropType<NonNullable<MountOptions["baselines"]>>, default: undefined },
     baseline: { type: String, default: undefined },

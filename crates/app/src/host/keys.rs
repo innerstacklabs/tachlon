@@ -196,6 +196,13 @@ impl Keys {
 }
 
 impl Session {
+    /// The text the host's function gave for live task `task`, found by its key.
+    pub(crate) fn host_bar_text(&self, task: u32) -> Option<&str> {
+        let key = self.meta.get(task as usize)?.key.as_ref()?;
+        let text = self.bar_texts.get(key)?;
+        self.is_live(TaskId(task)).then_some(text.as_str())
+    }
+
     /// Put the keys a document held in force. None is an edit, so the history stays empty.
     pub fn with_host_keys(mut self, keys: Keys) -> Session {
         self.host.keys = keys;

@@ -20,6 +20,7 @@ import { rowsChanged, type LinkChange, type LinkChanges, type Place, type SetDat
 import type { UpdateResult } from "./gantt-types.js";
 import type { FieldMap } from "./field-map.js";
 import type { HasOn } from "./events.js";
+import type { BarTexts } from "./bar-text-fn.js";
 import type { Speed } from "./speed.js";
 
 /** What the object reads and calls on the start that built it. */
@@ -57,6 +58,7 @@ export interface GanttParts {
   dateForm: MountOptions["dateForm"];
   /** The host's names for its rows (`field-map.ts`). */
   fields: FieldMap;
+  barText?: BarTexts;
   /** `setData` against the rows this start was given (`host-data.ts`). */
   setData: SetData;
   /** The host's capability profile as the chart holds it: what a missing save handler turns off is merged in (`save-handlers.ts`). */
@@ -114,7 +116,10 @@ export function createGantt(p: GanttParts): Gantt { // oxlint-disable-line max-l
   const hostUpdate = (records: unknown, call?: "host_edit"): UpdateResult => {
     const taken = Array.isArray(records) ? p.fields.custom.take("tasks", records) : undefined;
     const answer = update(app, p.busy, p.unit, p.dateForm, taken?.rows?.map(p.fields.tasks.toChart) ?? records, p.wrote, call);
-    if (answer.ok) taken?.commit();
+    if (answer.ok) {
+      taken?.commit();
+      if (call === undefined) p.barText?.keys((taken?.rows ?? []).map((row) => (p.fields.tasks.toChart(row) as { key: string }).key));
+    }
     return answer;
   };
   const commands = guardCommands(createCommands(shell, p.reason, p.busy, p.rows), () => destroyed);
@@ -256,6 +261,7 @@ export function createGantt(p: GanttParts): Gantt { // oxlint-disable-line max-l
       alive();
       const custom = { tasks: p.fields.custom.take("tasks", data.tasks), links: p.fields.custom.take("links", data.links) };
       const rows = { ...p.fields.data({ tasks: custom.tasks.rows, links: custom.links.rows }), dataDate: data.dataDate };
+      let textKeys: string[] = [];
       const answer = p.setData(rows, shell.status().epoch, (records, day, adds, drops, links, moves) => {
         if ((JSON.parse(app.task_slots(adds.map(({ record }) => record.key))) as (number | null)[]).some((slot) => slot !== null)) return rowsChanged("a task of the rows that the chart lacks has a key it already holds.");
         const moved = day === undefined ? undefined : commands.setDataDate(day);
@@ -265,6 +271,7 @@ export function createGantt(p: GanttParts): Gantt { // oxlint-disable-line max-l
         if (!Array.isArray(read)) return read;
         const set = records.length === 0 ? Object.freeze({ ok: true as const, updated: 0 }) : send(app, read.slice(0, records.length), p.wrote);
         if (!set.ok) return set;
+        textKeys = records.map(({ key }) => key);
         let added = 0;
         for (const { record, parent, after } of adds) {
           const done = readAnswer(app.add_task(JSON.stringify(read[records.length + added]), parent, after, after === undefined));
@@ -301,7 +308,10 @@ export function createGantt(p: GanttParts): Gantt { // oxlint-disable-line max-l
         p.fields.custom.drop("tasks", removed);
         return { ...set, updated: set.updated + added + shifted + changed + removed.length, skipped };
       }, (keys) => (JSON.parse(app.task_slots(keys)) as (number | null)[]).map((slot) => slot !== null));
-      if (answer.ok) [custom.tasks, custom.links].forEach((taken) => taken.commit());
+      if (answer.ok) {
+        [custom.tasks, custom.links].forEach((taken) => taken.commit());
+        p.barText?.keys(textKeys);
+      }
       return answer;
     },
     speed: () => {

@@ -19,6 +19,7 @@ export interface Taken<T> {
 export interface CustomFields {
   /** Take the custom members out of the host's `list` of rows or `update` records (a row with no text key keeps them, so `fromTasks` counts them in `leftOut` as before); `list` itself when there are none. */
   take<T>(kind: Kind, list: readonly T[] | undefined): Taken<T>;
+  get(kind: Kind, key: string): Row | undefined;
   /** The changes with the custom members of a created or deleted record, under the host's names; an update has none. */
   add(changes: readonly Change[]): Change[];
   /** Forget the members kept for the rows with these keys: the chart removed them, so no create or delete names them again. The names seen stay. */
@@ -78,6 +79,7 @@ export function customFields(maps: { tasks: Pick<Names<object>, "toChart">; link
       if (change.op === "create" && change.set) return { ...change, set: { ...mine, ...change.set } };
       return change.op === "delete" && change.was ? { ...change, was: { ...mine, ...change.was } } : change;
     }),
+    get: (kind, key) => held[kind].get(key),
     drop: (kind, keys) => keys.forEach((key) => held[kind].delete(key)),
     names: () => listed,
     clear() {

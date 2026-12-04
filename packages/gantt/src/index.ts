@@ -7,6 +7,7 @@
 import { App } from "./wasm/app.js";
 import { holdBaselines } from "./mount-baselines.js";
 import { engine, load, MountError, renderError, sourceName, type StartSource } from "./mount-load.js";
+import { createBarTexts } from "./bar-text-fn.js";
 import { createGantt } from "./gantt-object.js";
 import { hostData } from "./host-data.js";
 import { BAR_TEXT_POSITIONS, DENSITIES, type Fields, type Gantt, type MountOptions, type SaveError } from "./gantt-types.js";
@@ -89,7 +90,7 @@ export { fromBryntum, fromDhtmlx, fromTasks, PlainDataError, toPlain, validate }
 export type { BryntumResult, DhtmlxOptions, DhtmlxResult, PlainCalendar, PlainIssue, PlainLink, PlainOptions, PlainResult, PlainTask, PlainValidation, ScheduleDocument } from "./adapters/index.js";
 // The chart's own types (`gantt-types.ts`).
 export type { Constraint, ConstraintType } from "./constraint-form.js";
-export type { BeforeEdit, BeforeEditChange, ChangeSet, Fields, Gantt, Handlers, HostCapabilities, HostDifference, MountOptions, Rows, Save, SaveContext, SaveError, SaveResult, TaskUpdate, UpdateResult } from "./gantt-types.js";
+export type { BarTextTask, BeforeEdit, BeforeEditChange, ChangeSet, Fields, Gantt, Handlers, HostCapabilities, HostDifference, MountOptions, Rows, Save, SaveContext, SaveError, SaveResult, TaskUpdate, UpdateResult } from "./gantt-types.js";
 export { SaveRefused } from "./save-queue.js";
 export type { Commands, ScrollTarget } from "./commands.js";
 export type { Change, Commit, CommitSource, GanttEvents } from "./events.js";
@@ -196,7 +197,9 @@ async function startIn(root: HTMLDivElement, page: PageKnobs | undefined, source
   }
   own.app = app;
   if (density !== undefined) app.set_density(density); // before the theme and the table read the row height
-  if (held.barText !== undefined) app.set_bar_text(held.barText);
+  if (typeof held.barText === "string") app.set_bar_text(held.barText);
+  const barTexts = typeof held.barText === "function" ? createBarTexts(app, held.barText, names, (m) => run.events.fail("barText", m)) : undefined;
+  barTexts?.all();
   if (held.barTextPosition !== undefined) app.set_bar_text_position(held.barTextPosition);
   holdBaselines(app, source, held); // before the first status, so the chart starts on what it holds
   app.set_read_only(run.readOnly());
@@ -264,7 +267,7 @@ async function startIn(root: HTMLDivElement, page: PageKnobs | undefined, source
   const view = createViewState(app, openFacts);
   const hostView = createViewState(app, openFacts);
   // The events outlive this start (the switch to WebGL2 starts another): they read this start's view state, commits and task keys from now on.
-  run.reads({ view: (s) => view.read(s), commits: () => app.take_commits(), ref: (task) => app.task_ref(task), form });
+  run.reads({ view: (s) => view.read(s), commits: () => app.take_commits(), ref: (task) => app.task_ref(task), form, changed: (changes) => barTexts?.changes(changes) });
   const events = run.events;
   if (hostSave !== undefined) {
     const hostName = (map: { toHost(members: Record<string, unknown>): Record<string, unknown> | undefined }, field: string): string => Object.keys(map.toHost({ [field]: "" })!)[0]!;
@@ -316,6 +319,7 @@ async function startIn(root: HTMLDivElement, page: PageKnobs | undefined, source
     info.unsupported = lines;
     info.loadMs = ms;
     info.open = null;
+    barTexts?.all();
     progress.opened();
     open.fileName = fileName;
     open.importNotes = Object.freeze(lines.filter((line) => !expected.some((begin) => line.startsWith(begin))));
@@ -382,7 +386,7 @@ async function startIn(root: HTMLDivElement, page: PageKnobs | undefined, source
 
   const gantt = createGantt({
     shell, reason, name: () => name, setName: (n) => { name = n; }, save, note, printOn, openFile: (f, options) => opener.openFile(f, options),
-    adopt, busy, rows, guard, hostView, events, setData: hostData("tasks" in source ? source : {}, s0.epoch), setPending: table.setPending, wrote: table.wrote, speed: () => speedOf(info.open, metrics.view()), unit, dateForm, fields: names, capabilities: run.capabilities, profile,
+    adopt, busy, rows, guard, hostView, events, setData: hostData("tasks" in source ? source : {}, s0.epoch), setPending: table.setPending, wrote: table.wrote, speed: () => speedOf(info.open, metrics.view()), unit, dateForm, fields: names, barText: barTexts, capabilities: run.capabilities, profile,
   });
   // The panel is written beside the chart, not in its root; the switch to WebGL2 takes it down with this start and writes a new one with no history.
   if (assistant !== undefined) disposers.push(mountAssistantPanel(assistant.into, assistant.send, gantt.commands, texts).destroy);
