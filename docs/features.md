@@ -52,7 +52,7 @@ The README's "How it compares" section is this table, and `node scripts/features
 | 33 | Zoom from years to hours, and fit the project | Yes | All | Both | Yes |
 | 34 | Light and dark themes, colors set from CSS | Yes | All | Both | Yes |
 | 35 | A color per task bar | Yes | All | Yes; edition not stated | Yes |
-| 36 | Custom bar content from a template | No | All | Yes; edition not stated | Yes |
+| 36 | Custom bar content from a template | Yes: a text template or a function | All | Yes; edition not stated | Yes |
 | 37 | Keyboard navigation | Yes | Yes | Both | Yes |
 | 38 | Screen-reader access to the timeline bars | Yes; the spoken text was not tried with a screen reader | WCAG 2.1 and Section 508 stated as a goal | WAI-ARIA on by default; bars not stated | WCAG 2.2 AA "for most criteria" |
 | | **Languages** | | | | |
@@ -70,7 +70,7 @@ The README's "How it compares" section is this table, and `node scripts/features
 | 47 | Free open-source license | Yes: MIT | Community: MIT, commercial use allowed | Community: MIT (version 10 on; GPL v2 for 9.x and earlier) | No: a free Community License, not open source |
 | 48 | Every feature with no paid tier, key or trial | Yes ★ | No: Core $699, Enterprise $1,100 per developer per year; OEM by quote | No: PRO $799 to $5,999, perpetual | No: $959 per developer per year; free only under $1M revenue, 5 or fewer developers and 10 or fewer employees |
 
-**Counts.** 48 rows. This chart: 45 Yes, 3 No.
+**Counts.** 48 rows. This chart: 46 Yes, 2 No.
 
 ## Embedding in your product
 
@@ -127,6 +127,7 @@ Cites are paths at `origin/main` `3135461a` or merged PR numbers. "pkg README" i
 - 33: `book/src/j2-navigate.md`; `chart.commands.zoomIn`, `zoomOut`, `fit`.
 - 34: 35 color tokens in light and dark (the package's `describe tokens`).
 - 35: #2001 draws a bar in its own color, #2008 keeps a task's `color` and `label` in the schedule document that `chart.load` reads, #2012 takes a `color` (`#rrggbb`) on a task given to `fromTasks`, and #2016 adds `label` there and `color` to `fromDhtmlx` (pkg README; `docs/WASM_API.md`, `PlainTask` and `App.save`).
+- 36: #365 adds a text template for the bars, #366 adds the side (inside, left or right) and #367 takes a function for the text (pkg README, "Use it in React", "Use it in Vue" and "Use it in Angular"; `docs/WASM_API.md`, `App.set_bar_text`, `App.set_bar_texts` and `App.set_bar_text_position`; the book's "Text on the bars").
 - 37: docs/KEYS.md.
 - 38: the task list is an ARIA tree grid (`packages/gantt/src/table-aria.ts`); the timeline canvas is one `role="img"` (`packages/gantt/src/chart.html`). The bars are spoken through the `card-live` live region when the selection moves: dates, float, critical state, percent complete, link counts and baseline start (`packages/gantt/src/bar-speech.ts`) #2014, #2017. The wording was not tried with a screen reader.
 - 39: `packages/gantt/src/texts-en.ts` is the only texts file, so English ships and any other language comes from your `texts`. `locale` and `texts` mount options (`gantt-types.ts`) #1906, #1925, #1929, #1934, #1941, #1943, #1945; month and weekday names #1911, #1980; week start #1930; passed by the React, Vue and Angular components #1983; host fonts for other scripts #1992, #1999.

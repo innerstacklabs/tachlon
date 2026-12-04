@@ -167,7 +167,7 @@ Tachlon next to Bryntum Gantt, DHTMLX Gantt and Syncfusion Gantt on scheduling, 
 | 33 | Zoom from years to hours, and fit the project | Yes | All | Both | Yes |
 | 34 | Light and dark themes, colors set from CSS | Yes | All | Both | Yes |
 | 35 | A color per task bar | Yes | All | Yes; edition not stated | Yes |
-| 36 | Custom bar content from a template | No | All | Yes; edition not stated | Yes |
+| 36 | Custom bar content from a template | Yes: a text template or a function | All | Yes; edition not stated | Yes |
 | 37 | Keyboard navigation | Yes | Yes | Both | Yes |
 | 38 | Screen-reader access to the timeline bars | Yes; the spoken text was not tried with a screen reader | WCAG 2.1 and Section 508 stated as a goal | WAI-ARIA on by default; bars not stated | WCAG 2.2 AA "for most criteria" |
 | | **Languages** | | | | |
