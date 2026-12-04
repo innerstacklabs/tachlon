@@ -38,23 +38,21 @@ impl Session {
         let by = match by {
             "day" => By::Day,
             "week" => By::Week,
-            _ => return Err("by must be \"day\" or \"week\"".into()),
+            _ => return Err("by is day or week".into()),
         };
         let day = |text: &str, field: &str| {
             text.is_ascii()
                 .then(|| self.parse_lookahead_day(text))
                 .flatten()
                 .map(|t| t.div_euclid(DAY))
-                .ok_or_else(|| format!("{field} must be a real YYYY-MM-DD date"))
+                .ok_or_else(|| format!("{field} is not a date"))
         };
         let (from, to) = (day(from, "from")?, day(to, "to")?);
         if to <= from {
-            return Err("to must be after from".into());
+            return Err("to is not after from".into());
         }
         if to - from > MAX_RANGE_DAYS {
-            return Err(format!(
-                "workload range must be at most {MAX_RANGE_DAYS} days"
-            ));
+            return Err(format!("the range is over {MAX_RANGE_DAYS} days"));
         }
         Ok(self.workload(by, from, to))
     }
@@ -219,8 +217,8 @@ mod tests {
             ("month", "2026-01-05", "2026-01-06", "by"),
             ("day", "not a date", "2026-01-06", "from"),
             ("day", "2026-01-05", "2026-02-30", "to"),
-            ("day", "2026-01-05", "2026-01-05", "to must be after from"),
-            ("day", "2026-01-06", "2026-01-05", "to must be after from"),
+            ("day", "2026-01-05", "2026-01-05", "to is not after from"),
+            ("day", "2026-01-06", "2026-01-05", "to is not after from"),
         ] {
             assert!(
                 s.workload_query(by, from, to)

@@ -12,11 +12,11 @@ import type { App } from "./wasm/app.js";
  */
 export type PublicApp = Pick<App, Exclude<keyof App, `test_${string}`>>;
 
-/** Booked percent and whether it strictly exceeds capacity (100% for every resource for now). */
+/** One cell: booked percent, and whether it is above capacity. */
 export interface WorkloadCell { percent: number; over: boolean }
-/** One resource with booked work and its day or week cells. */
+/** One resource and its cells. */
 export interface WorkloadRow { resource: string; cells: WorkloadCell[] }
-/** Day or Monday-through-Sunday week cells for YYYY-MM-DD dates in [from, to), at most 3,660 days. */
+/** What `Gantt.workload` takes: `to` is the first day not counted. */
 export interface WorkloadQuery { by: "day" | "week"; from: string; to: string }
 
 /** What `App.status()` returns. */

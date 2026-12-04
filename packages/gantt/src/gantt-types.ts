@@ -213,7 +213,7 @@ export interface Gantt<F extends Fields | undefined = undefined> extends HasOn {
   exportMspdi(): ExportResult;
   /** The schedule-quality counts of the open schedule, as the Checks panel lists them: no pass or fail, just the counts. Reads the session and changes nothing; ask it when the panel opens, not every frame. */
   checks(): ChecksReport;
-  /** Rows `{ resource, cells }` of booked percent for each resource with work, each cell `{ percent, over }` (`over`: above 100% capacity). `by` is "day" or "week" (Monday through Sunday); `from` and `to` are `YYYY-MM-DD`, `to` the first day not counted. Throws for a bad `by`, a bad date, `to` not after `from` or over 3,660 days. Reads only; computed when called. */
+  /** Each resource's booked percent per `"day"` or `"week"` in `from` to `to` (`YYYY-MM-DD`, `to` not counted), as `{ resource, cells: [{ percent, over }] }`; `over` is above 100%. Throws for a bad query or over 3,660 days. Reads only. */
   workload(query: WorkloadQuery): WorkloadRow[];
   /** The backend that is drawing: `"WebGL2"` once a WebGPU failure has switched the chart. */
   backend(): "WebGPU" | "WebGL2";

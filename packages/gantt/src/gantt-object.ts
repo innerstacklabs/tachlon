@@ -215,7 +215,7 @@ export function createGantt(p: GanttParts): Gantt { // oxlint-disable-line max-l
     },
     workload: (query) => {
       alive();
-      if ([query?.by, query?.from, query?.to].some((v) => typeof v !== "string")) throw new Error("workload takes { by, from, to }, each text");
+      if ([query?.by, query?.from, query?.to].some((v) => typeof v !== "string")) throw new Error("by, from and to are text");
       return app.workload(query.by, query.from, query.to) as WorkloadRow[];
     },
     backend: () => {

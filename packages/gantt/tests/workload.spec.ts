@@ -32,7 +32,7 @@ test("workload reads day and week cells and refuses invalid queries without edit
   const week = await page.evaluate(() => window.wlChart.workload({ by: "week", from: "2026-03-02", to: "2026-03-09" }));
   expect(week).toEqual([{ resource: "Crew", cells: [{ percent: 300 / 7, over: false }] }]);
   expect(week[0]!.cells[0]!.over).toBe(week[0]!.cells[0]!.percent > 100);
-  for (const [by, from, to, reason] of [["month", "2026-03-02", "2026-03-05", "by"], ["day", "2026-03-05", "2026-03-02", "to must be after from"], ["day", "2026-03-02", "2036-03-10", "3660"], ["day", "2026-02-30", "2026-03-05", "from"], [null, "2026-03-02", "2026-03-05", "each text"]] as const) {
+  for (const [by, from, to, reason] of [["month", "2026-03-02", "2026-03-05", "by"], ["day", "2026-03-05", "2026-03-02", "to is not after from"], ["day", "2026-03-02", "2036-03-10", "3660"], ["day", "2026-02-30", "2026-03-05", "from"], [null, "2026-03-02", "2026-03-05", "are text"]] as const) {
     const message = await page.evaluate(({ by, from, to }) => {
       try { window.wlChart.workload({ by, from, to } as Parameters<Gantt["workload"]>[0]); return "returned"; }
       catch (err) { return err instanceof Error ? err.message : String(err); }
