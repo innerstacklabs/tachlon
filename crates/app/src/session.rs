@@ -121,6 +121,8 @@ pub struct Session {
     pub(crate) predecessors: crate::edit::PredecessorsMemo,
     /// The links a pin breaks, kept per `(revision, stamp)` for the chart; every new session starts empty.
     pub(crate) broken: crate::checks::broken::Memo,
+    /// The days a task's resources are over-booked, kept per `(revision, stamp)` for the chart and the card; every new session starts empty.
+    pub(crate) over_booked: crate::workload::over_booked::Memo,
     /// The MS Project deadline per task id, display only (`with_deadlines`); `reopen` starts empty.
     pub(crate) deadlines: Vec<Option<engine::Instant>>,
     /// The resources per task id (`with_assignments`, `Edit::SetResources`); `reopen` starts empty.
@@ -200,6 +202,7 @@ impl Session {
             progress_rollup: crate::progress_rollup::Memo::default(),
             predecessors: crate::edit::PredecessorsMemo::default(),
             broken: crate::checks::broken::Memo::default(),
+            over_booked: crate::workload::over_booked::Memo::default(),
             deadlines: Vec::new(),
             resources: Vec::new(),
             names: timeline::names::Names::default(),
@@ -246,6 +249,7 @@ impl Session {
             deadlines: Some(&self.deadlines),
             start_constraints: Some(self),
             bar_colors: Some(self),
+            over_booked: Some(self),
         }
     }
 

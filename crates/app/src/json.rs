@@ -212,7 +212,7 @@ impl Session {
                 r#""actualStart":{},"actualFinish":{},"percentComplete":{},{}"lateStart":{},"lateFinish":{},"#,
                 r#""floatMinutes":{},"floatDays":{},"floatHours":{},"floatRemMinutes":{},"#,
                 r#""floatText":{},"critical":{},"predecessorCount":{},"predecessors":{},"#,
-                r#""successorCount":{},"successors":{},"resources":{}{}}}"#
+                r#""successorCount":{},"successors":{},"resources":{},"overBooked":{}{}}}"#
             ),
             d.task,
             quote(&d.name),
@@ -236,6 +236,7 @@ impl Session {
             d.successor_count,
             string_array(&d.successors),
             string_array(&d.resources),
+            string_array(&d.over_booked),
             baseline,
         ))
     }

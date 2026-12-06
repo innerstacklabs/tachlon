@@ -65,4 +65,6 @@ pub struct TaskDetails {
     pub baseline_variance: Option<[Option<String>; 2]>,
     /// The names of the task's resources, in the file's order; empty for a task with none (gs#703).
     pub resources: Vec<String>,
+    /// One line for each resource over-booked on the task, `Crew B 150% on Dec 9` (`... to Dec 12` over a run of days); empty for a task with none.
+    pub over_booked: Vec<String>,
 }

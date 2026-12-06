@@ -227,6 +227,8 @@ export interface TaskDetails {
   successors: string[];
   /** The names of the task's resources, in the file's order; empty for a task with none. */
   resources: string[];
+  /** One line for each resource over-booked on the task, `Crew B 150% on Dec 9` (`... to Dec 12` over a run of days); empty for a task with none. */
+  overBooked: string[];
   /** The baseline's start date. Written for a leaf with a baseline entry, unless the baseline's date is before the origin. */
   baselineStart?: string;
   /** The baseline's finish date; written as `baselineStart` is. */

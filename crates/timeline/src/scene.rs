@@ -27,9 +27,9 @@ mod link_preview;
 mod links;
 mod long_links;
 mod outline;
+mod over_booked;
 mod svg;
 
-pub use bar_color::BarColors;
 pub use bars::{build, build_marked};
 pub use baseline::add_comparison_bars;
 pub use constraint::StartConstraints;
@@ -41,6 +41,7 @@ pub use link_preview::{
 pub use links::{Link, LinkIndex, Placed, add_arrows, add_arrows_highlighted, add_arrows_marked};
 pub use outline::{CAP as OUTLINE_CAP, STROKE_PX, add_ghost_outlines, add_move_outlines};
 pub use svg::svg;
+pub use {bar_color::BarColors, over_booked::OverBooked};
 
 /// One instanced quad, physical pixels, sRGB colour with alpha.
 #[repr(C)]
@@ -379,6 +380,8 @@ pub struct Backdrop<'a> {
     /// The color each task's bar takes (display only). A critical bar and a task with no color
     /// draw as the theme does. `None` colors nothing.
     pub bar_colors: Option<&'a dyn BarColors>,
+    /// The days each task's resource is over-booked (display only). A bar with none draws as before. `None` tints nothing.
+    pub over_booked: Option<&'a dyn OverBooked>,
 }
 
 /// The rows the scene tints beyond the stripes. The task table tints the same

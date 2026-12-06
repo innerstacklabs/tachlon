@@ -4,6 +4,10 @@ What changed in each npm release, newest first. Each entry says what you must ch
 
 ## Unreleased
 
+### New
+
+- A task bar turns red on the days one of its resources is booked past 100%, and the hover card says which resource and how much, one line for each (`Crew B 150% on Dec 9`, or `Crew B 150% on Dec 9 to Dec 12` over a run of days). `TaskDetails` has a new field, `overBooked`, those lines (empty for a task with none), so a host that builds a `TaskDetails` of its own adds it. While a bar is dragged the red stays where it was before the drag.
+
 ## 0.8.0
 
 ### New
