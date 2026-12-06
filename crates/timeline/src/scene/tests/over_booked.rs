@@ -8,11 +8,9 @@ use std::ops::Range;
 struct Runs(Range<i64>);
 
 impl OverBooked for Runs {
-    fn over_booked(&self, task: u32) -> Vec<Range<i64>> {
+    fn over_booked(&self, task: u32, visit: &mut dyn FnMut(Range<i64>)) {
         if task == 0 && !self.0.is_empty() {
-            vec![self.0.clone()]
-        } else {
-            vec![]
+            visit(self.0.clone());
         }
     }
 }

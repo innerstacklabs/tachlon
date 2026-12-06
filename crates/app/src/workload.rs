@@ -393,4 +393,35 @@ mod tests {
         s.undo().unwrap();
         assert_eq!(over(&s, 1), [(0, 110.0)]);
     }
+
+    #[test]
+    fn the_session_gives_the_scene_the_joined_runs_of_all_a_tasks_resources() {
+        let two = [crew("B", 100), crew("C", 100)].concat();
+        let tasks = [
+            (7 * 540, 0, two),
+            (7 * 540, 0, crew("B", 50)),
+            (2 * 540, 0, crew("C", 50)),
+            (540, 0, crew("D", 100)),
+        ];
+        let s = session(&[5], &tasks);
+        let asked = s
+            .backdrop()
+            .over_booked
+            .expect("the backdrop asks the session");
+        let runs = |task| {
+            let mut runs = Vec::new();
+            asked.over_booked(task, &mut |run| runs.push(run));
+            runs
+        };
+        assert_eq!(
+            runs(0),
+            [0..5, 7..9],
+            "B over on 7 days, C on 2 of them: sorted, joined, the weekend kept"
+        );
+        assert_eq!(runs(2), vec![0..2]);
+        assert!(
+            runs(3).is_empty(),
+            "a task whose resource is at capacity has none"
+        );
+    }
 }

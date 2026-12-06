@@ -20,8 +20,14 @@ pub(crate) struct OverDay {
     pub percent: f64,
 }
 
-/// Each task id's over-booked days: resource by resource in the task's order, then day by day.
-type Found = HashMap<u32, Vec<OverDay>>;
+/// What one pass finds, for each task id that has any: its over-booked days, resource by resource in
+/// the task's order and then day by day; and the same days of all its resources as sorted runs
+/// (`first..end`) that join days side by side, so a frame reads them without a scan or an allocation.
+#[derive(Debug, Default)]
+pub(crate) struct Found {
+    days: HashMap<u32, Vec<OverDay>>,
+    runs: HashMap<u32, Vec<Range<i64>>>,
+}
 
 type Kept = ((u32, u32), Arc<Found>);
 
@@ -30,31 +36,39 @@ type Kept = ((u32, u32), Arc<Found>);
 pub(crate) struct Memo(Mutex<Option<Kept>>);
 
 impl Session {
-    pub(super) fn over_booked_found(&self) -> Arc<Found> {
+    /// `read` of what was found as of the last change, with the memo held for the call.
+    fn with_found<R>(&self, read: impl FnOnce(&Arc<Found>) -> R) -> R {
         let key = (self.revision(), self.stamp());
         let mut kept = (self.over_booked.0.lock()).unwrap_or_else(PoisonError::into_inner);
         match &mut *kept {
-            Some((at, found)) if *at == key || self.drag_started() => Arc::clone(found),
+            Some((at, found)) if *at == key || self.drag_started() => read(found),
             slot => {
                 let found = Arc::new(self.find_over_booked());
-                *slot = Some((key, Arc::clone(&found)));
-                found
+                read(&slot.insert((key, found)).1)
             }
         }
+    }
+
+    #[cfg(test)]
+    pub(super) fn over_booked_found(&self) -> Arc<Found> {
+        self.with_found(Arc::clone)
     }
 
     /// The days on which a resource of `task` is booked past its capacity ([`super::is_over`]) over
     /// all the tasks that book it. A day the task does not work on its own calendar does not count:
     /// it books nothing then. Days past [`MAX_RANGE_DAYS`] are not read.
     pub(crate) fn over_booked_days(&self, task: TaskId) -> Vec<OverDay> {
-        (self.over_booked_found().get(&task.0)).map_or_else(Vec::new, Clone::clone)
+        self.with_found(|found| found.days.get(&task.0).cloned().unwrap_or_default())
     }
 
     fn find_over_booked(&self) -> Found {
-        let mut found = Found::new();
+        let mut found = Found::default();
         let last = |ef: i64| (ef - 1).div_euclid(DAY) + 1;
         let ends = self.solution().dates.iter().map(|d| last(d.ef));
-        let horizon = ends.max().unwrap_or(0).min(MAX_RANGE_DAYS);
+        let horizon = ends.max().unwrap_or(0).clamp(0, MAX_RANGE_DAYS);
+        if horizon == 0 || self.resources.iter().all(Vec::is_empty) {
+            return found;
+        }
         let sums = self.workload(By::Day, 0, horizon);
         for (id, list) in (0_u32..).zip(&self.resources) {
             let id = TaskId(id);
@@ -74,8 +88,8 @@ impl Session {
                 for day in first..end {
                     let at = usize::try_from(day).ok().and_then(|i| sum.get(i));
                     let percent = at.copied().unwrap_or(0.0);
-                    if is_over(percent) && calendar.working_between(day * DAY, (day + 1) * DAY) > 0
-                    {
+                    let (from, to) = ((day * DAY).max(dates.es), ((day + 1) * DAY).min(dates.ef));
+                    if is_over(percent) && calendar.working_between(from, to) > 0 {
                         let resource = a.name.clone();
                         days.push(OverDay {
                             day,
@@ -86,7 +100,18 @@ impl Session {
                 }
             }
             if !days.is_empty() {
-                found.insert(id.0, days);
+                let mut on: Vec<i64> = days.iter().map(|d| d.day).collect();
+                on.sort_unstable();
+                on.dedup();
+                let mut runs: Vec<Range<i64>> = Vec::new();
+                for day in on {
+                    match runs.last_mut() {
+                        Some(run) if run.end == day => run.end = day + 1,
+                        _ => runs.push(day..day + 1),
+                    }
+                }
+                found.runs.insert(id.0, runs);
+                found.days.insert(id.0, days);
             }
         }
         found
@@ -126,20 +151,14 @@ impl Session {
 }
 
 impl timeline::scene::OverBooked for Session {
-    /// The days of every resource of the task, joined into runs.
-    fn over_booked(&self, task: u32) -> Vec<Range<i64>> {
-        let found = self.over_booked_found();
-        let days = found.get(&task).into_iter().flatten();
-        let mut days: Vec<i64> = days.map(|d| d.day).collect();
-        days.sort_unstable();
-        days.dedup();
-        let mut runs: Vec<Range<i64>> = Vec::new();
-        for day in days {
-            match runs.last_mut() {
-                Some(run) if run.end == day => run.end = day + 1,
-                _ => runs.push(day..day + 1),
-            }
-        }
-        runs
+    fn over_booked(&self, task: u32, visit: &mut dyn FnMut(Range<i64>)) {
+        self.with_found(|found| {
+            found
+                .runs
+                .get(&task)
+                .into_iter()
+                .flatten()
+                .for_each(|r| visit(r.clone()));
+        });
     }
 }
