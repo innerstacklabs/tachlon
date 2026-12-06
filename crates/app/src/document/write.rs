@@ -141,6 +141,9 @@ pub fn write(session: &Session, extras: &Extras<'_>) -> String {
                 );
             }
         }
+        if let Some(icon) = meta.icon {
+            let _ = write!(out, ",\"icon\":\"{}\"", icon.name());
+        }
         out.push('}');
     }
 
