@@ -60,6 +60,7 @@ mod details;
 mod document_bar_look;
 mod document_baselines;
 mod document_finish_by;
+mod document_icon;
 mod document_key;
 mod document_limit;
 mod document_options;

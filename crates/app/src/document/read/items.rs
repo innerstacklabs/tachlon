@@ -31,7 +31,7 @@ const TASK: [&str; 13] = [
     "progress",
 ];
 
-const OPTIONAL: [&str; 7] = [
+const OPTIONAL: [&str; 8] = [
     "floor",
     "limit",
     "color",
@@ -39,6 +39,7 @@ const OPTIONAL: [&str; 7] = [
     "key",
     "physical_percent",
     "resources",
+    "icon",
 ];
 
 /// A task's `resources` (decision 0017, rule 11): at most 64 entries, each a name or `{ "name",
@@ -198,10 +199,22 @@ pub(super) fn read_task(value: &Value) -> Field<(Task, TaskMeta, u8, Vec<Assigne
             .transpose()?,
         key: key_of(value)?.map(str::to_string),
         physical,
-        icon: None,
+        icon: value.get("icon").map(icon_of).transpose()?,
     };
     let resources = (value.get("resources")).map_or(Ok(Vec::new()), read_resources)?;
     Ok((task, meta, percent, resources))
+}
+
+fn icon_of(value: &Value) -> Field<timeline::icons::Icon> {
+    value
+        .as_str()
+        .and_then(timeline::icons::Icon::from_name)
+        .ok_or_else(|| {
+            format!(
+                "icon: expected \"flag\", \"star\", \"warning\", \"check\" or \"dot\", found {}",
+                value.describe()
+            )
+        })
 }
 
 /// An opaque color from `"#rrggbb"`, hex digits in either case.

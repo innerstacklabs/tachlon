@@ -106,6 +106,9 @@ pub fn export_mspdi(session: &Session, extras: &Extras<'_>) -> Result<Exported, 
         ));
     }
     note_keys(session, &mut exported);
+    if let Some(line) = xer_loss::icons_left_out(session) {
+        exported.left_out.push(line);
+    }
     Ok(exported)
 }
 

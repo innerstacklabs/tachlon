@@ -4,6 +4,8 @@ What changed in each npm release, newest first. Each entry says what you must ch
 
 ## Unreleased
 
+- **A schedule document saved with a task's `icon` does not open in 0.8.0 or earlier, which refuse it as `tasks[n].icon: unknown key`; a task's icon now survives save and reopen.** A host that opens saved `.gantt` files with one of those versions updates it first.
+
 ## 0.8.0
 
 ### New
