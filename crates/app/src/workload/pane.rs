@@ -29,6 +29,13 @@ impl Session {
         let v = &mut self.timeline.viewport;
         (v.pane_open, v.pane_scroll, v.pane_content) = (by.is_some(), 0.0, 0);
         v.scroll_y = v.scroll_y.clamp(0.0, v.max_scroll());
+        self.refresh_pane_content();
+    }
+
+    /// Bring the wheel's bound on the pane's scroll up to the rows as of now, so rows an edit added
+    /// while the pane is open can be scrolled to. A closed pane costs this one check, and the read
+    /// is the kept rows unless an edit has happened since.
+    pub(crate) fn refresh_pane_content(&mut self) {
         if let Some(pane) = self.workload_pane_rows() {
             self.timeline.viewport.pane_content = pane.rows.len();
         }
@@ -154,6 +161,22 @@ mod tests {
         let after = s.workload_pane_rows().unwrap();
         assert!(!Arc::ptr_eq(&before, &after));
         assert!(after.weekly && (after.rows[0].1[0] - 90.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn the_pane_scrolls_to_resources_added_while_it_is_open() {
+        let mut s = open_session();
+        s.set_workload_pane(Some(By::Day));
+        s.set_resources_text(TaskId(1), "A, B, C, D, E, F, G, H, I")
+            .unwrap();
+        let y = s.timeline().viewport.height - 1.0;
+        s.wheel(10.0, y, 0.0, 10_000.0, false);
+        let v = &s.timeline().viewport;
+        let rows = s.workload_pane_rows().unwrap().rows.len();
+        assert_eq!(rows, 10);
+        #[expect(clippy::cast_precision_loss, reason = "ten rows")]
+        let last = rows as f64 * v.row_height - v.pane_height();
+        assert!(last > 0.0 && (v.pane_scroll - last).abs() < 1e-9);
     }
 
     #[test]
