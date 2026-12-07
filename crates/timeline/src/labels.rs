@@ -1,9 +1,9 @@
 //! Task names on or beside the bars (gs#45).
 //!
 //! [`add_bar_labels`] is a pass over the visible rows after [`crate::scene::build`],
-//! like the arrows: one label per row at most. A name goes inside its bar when
-//! it fits, to the right of the bar when the room up to the canvas edge allows,
-//! and is left out otherwise. Rows under [`MIN_ROW_PX`] get none, and so does
+//! like the arrows: one label per row at most. A name goes to the right of the bar
+//! when the room up to the canvas edge allows, inside its bar when it fits and
+//! the right side does not, and is left out otherwise. Rows under [`MIN_ROW_PX`] get none, and so does
 //! every zoom coarser than the weeks zoom (gs#316). A name right of a task bar
 //! starts past the bar's link terminal (`terminal_reach`, gs#440).
 //!
@@ -67,7 +67,8 @@ impl Placement {
 /// terminal drawn there (all CSS pixels): right of the bar when the width plus
 /// [`PAD_PX`] fits what is left of the gap (the name reads on the row
 /// background, in the theme's text colour, however short the bar), else
-/// inside when it fits a bar of at least [`MIN_BAR_PX`], else none.
+/// inside a bar of at least [`MIN_BAR_PX`] that the width plus [`PAD_PX`] fits,
+/// else none.
 #[must_use]
 pub fn place(text_w: f64, bar_w: f64, gap: f64, reach: f64) -> Placement {
     if text_w + PAD_PX + reach <= gap {
