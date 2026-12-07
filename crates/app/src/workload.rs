@@ -5,6 +5,7 @@ use engine::{CalendarId, DAY, TaskId, WEEK};
 use std::collections::{BTreeMap, HashMap};
 
 pub(crate) mod over_booked;
+pub(crate) mod pane;
 
 /// The width of one workload cell.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
