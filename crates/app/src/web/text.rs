@@ -38,6 +38,29 @@ impl App {
         Ok(rows.into())
     }
 
+    /// Open the workload pane under the chart with a cell per `by` ("day" or "week"), or close it
+    /// with an empty string. False, changing nothing, for any other text. It sums once on open and
+    /// again after an edit while open, never while closed.
+    pub fn set_workload_pane(&mut self, by: &str) -> bool {
+        let by = match by {
+            "" => None,
+            "day" => Some(crate::workload::By::Day),
+            "week" => Some(crate::workload::By::Week),
+            _ => return false,
+        };
+        self.session.set_workload_pane(by);
+        true
+    }
+
+    /// How the open pane cuts its cells, "day" or "week", or an empty string while it is closed.
+    pub fn workload_pane(&self) -> String {
+        match self.session.workload_pane() {
+            None => String::new(),
+            Some(crate::workload::By::Day) => "day".into(),
+            Some(crate::workload::By::Week) => "week".into(),
+        }
+    }
+
     /// The task table's rows `first..last` (clamped to the schedule) as a
     /// JSON array of `[task, start, finish, float in minutes or null,
     /// critical, kind]`, where kind is 0 for a leaf, 1 for an expanded

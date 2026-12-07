@@ -22,6 +22,7 @@ mod text;
 pub mod theme;
 mod view;
 pub mod viewport;
+pub mod workload;
 
 pub use scene::Scene;
 pub use summary::Summaries;
@@ -191,10 +192,11 @@ impl Timeline {
     }
 
     /// A wheel event at (x, y). `zoom` (ctrl or pinch) zooms anchored at x;
-    /// otherwise the wheel scrolls rows (dy) and pans time (dx). Ignored
+    /// otherwise the wheel scrolls rows (dy), or the pane's rows when y is on the open workload pane,
+    /// and pans time (dx). Ignored
     /// during a bar drag: the view would move under a still pointer, which
     /// the drag would read as a new start.
-    pub fn wheel(&mut self, x: f64, _y: f64, dx: f64, dy: f64, zoom: bool) {
+    pub fn wheel(&mut self, x: f64, y: f64, dx: f64, dy: f64, zoom: bool) {
         if self.bar_drag.is_some() {
             return;
         }
@@ -202,7 +204,11 @@ impl Timeline {
             self.viewport.zoom_at(x, (-dy * ZOOM_PER_PX).exp());
         } else {
             self.viewport.pan(-dx, 0.0);
-            self.viewport.scroll_by(dy);
+            if self.viewport.in_pane(y) {
+                self.viewport.pane_scroll_by(dy);
+            } else {
+                self.viewport.scroll_by(dy);
+            }
         }
     }
 

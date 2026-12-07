@@ -236,6 +236,7 @@ fn reopen_decides_every_session_field() {
         predecessors: _,    // a memo, as `progress_rollup` is
         broken: _,          // a memo, as `progress_rollup` is
         over_booked: _,     // a memo, as `progress_rollup` is
+        workload_pane: _,   // closed, with no rows, in a new session
         baseline: carried_baseline,
         deadlines,
         resources,

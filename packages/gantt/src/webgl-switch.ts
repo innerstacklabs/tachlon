@@ -38,6 +38,8 @@ export interface Run {
   readOnly: () => boolean;
   /** What the host last said its database can take: the start passes it to its app as the app is made. */
   capabilities: () => MountOptions["capabilities"];
+  /** How the workload pane was cut when the last start went down (`"day"` or `"week"`), `""` if it was closed: the start opens it again. */
+  workloadPane: () => string;
   beforeEdit: MountOptions["beforeEdit"];
 }
 
@@ -59,6 +61,8 @@ export interface Started {
   unsaved(): boolean;
   /** The file the schedule came from, if one was opened or carried over. */
   file(): FileRecord | null;
+  /** How the open workload pane cuts its cells, `"day"` or `"week"`; `""` while it is closed. */
+  pane(): string;
   /** This start's test hook (`window.gantt`): what the host keeps is recorded on it, and it is taken down at a switch. */
   hook: HookRecords;
 }
@@ -134,6 +138,8 @@ export async function mountSwitching( // oxlint-disable-line max-lines-per-funct
   const readOnlyNow = (): boolean => readOnly;
   let capabilities = options.capabilities;
   const capabilitiesNow = (): MountOptions["capabilities"] => capabilities;
+  let workloadPane = ""; // read from the old start as a switch takes it down
+  const workloadPaneNow = (): string => workloadPane;
   let current: Started;
   let switching: Promise<void> | null = null;
   let failed: string | null = null;
@@ -191,6 +197,11 @@ export async function mountSwitching( // oxlint-disable-line max-lines-per-funct
     } catch (err) {
       console.error("the opened file could not be read before the switch", err);
     }
+    try {
+      workloadPane = old.pane();
+    } catch (err) {
+      console.error("the workload pane could not be read before the switch", err);
+    }
     old.hook.drop();
     // The chart's number is held from the old start's teardown to the new start's claim, so the chart keeps its ids.
     const holdIds = claimIds(root);
@@ -202,7 +213,7 @@ export async function mountSwitching( // oxlint-disable-line max-lines-per-funct
     // The old start's loop has stopped: the new start's first status is compared with nothing, and its view state fires one `change`.
     events.restart();
     try {
-      current = await startWebgl(start, source, { forceWebgl: true, fallback: why, events, reads, lost, first: false, unsaved, file, readOnly: readOnlyNow, capabilities: capabilitiesNow, beforeEdit: options.beforeEdit });
+      current = await startWebgl(start, source, { forceWebgl: true, fallback: why, events, reads, lost, first: false, unsaved, file, readOnly: readOnlyNow, capabilities: capabilitiesNow, workloadPane: workloadPaneNow, beforeEdit: options.beforeEdit });
       kept = null;
       if (destroyed) {
         current.gantt.destroy();
@@ -240,13 +251,13 @@ export async function mountSwitching( // oxlint-disable-line max-lines-per-funct
   }
 
   try {
-    current = await start(options.schedule, { forceWebgl: forced, fallback: pageFallback, events, reads, lost, first: true, unsaved: false, file: null, readOnly: readOnlyNow, capabilities: capabilitiesNow, beforeEdit: options.beforeEdit });
+    current = await start(options.schedule, { forceWebgl: forced, fallback: pageFallback, events, reads, lost, first: true, unsaved: false, file: null, readOnly: readOnlyNow, capabilities: capabilitiesNow, workloadPane: workloadPaneNow, beforeEdit: options.beforeEdit });
   } catch (err) {
     // A WebGPU start that failed without a panic starts again on WebGL2; a panic, or a WebGL2 start that failed, is the caller's.
     // `last_panic` is asked last: it needs the engine, which a `"engine"` failure never loaded.
     if (forced || !(err instanceof MountError) || err.stage !== "render" || last_panic() != null) throw err;
     console.warn(`gantt: WebGPU failed to start: ${err.message}`);
-    current = await start(options.schedule, { forceWebgl: true, fallback: err.message, events, reads, lost, first: false, unsaved: false, file: null, readOnly: readOnlyNow, capabilities: capabilitiesNow, beforeEdit: options.beforeEdit });
+    current = await start(options.schedule, { forceWebgl: true, fallback: err.message, events, reads, lost, first: false, unsaved: false, file: null, readOnly: readOnlyNow, capabilities: capabilitiesNow, workloadPane: workloadPaneNow, beforeEdit: options.beforeEdit });
     announce(`WebGPU failed, so the chart draws with WebGL2: ${err.message}`);
   }
 

@@ -88,6 +88,7 @@ impl Session {
         self.add_baseline_bars(&mut scene);
         self.add_overlay_bars(&mut scene);
         self.add_link_overlay(&mut scene);
+        self.add_workload_pane(&mut scene);
         scene
     }
 }

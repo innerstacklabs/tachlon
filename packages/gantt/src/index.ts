@@ -203,6 +203,7 @@ async function startIn(root: HTMLDivElement, page: PageKnobs | undefined, source
   if (held.barTextPosition !== undefined) app.set_bar_text_position(held.barTextPosition);
   holdBaselines(app, source, held); // before the first status, so the chart starts on what it holds
   app.set_read_only(run.readOnly());
+  app.set_workload_pane(run.workloadPane()); // a start after a switch opens the pane the old one had open
   // A host's handlers object with no handler for a kind of change: one warning now, link drawing off with no `createLink`, and the edits that need a missing one refused ahead of `beforeEdit`.
   const handlers = (): ReturnType<typeof handlersOf> => handlersOf(hostSave);
   const profile = (host: MountOptions["capabilities"]): MountOptions["capabilities"] => profileFor(host, handlers());
@@ -390,5 +391,5 @@ async function startIn(root: HTMLDivElement, page: PageKnobs | undefined, source
   });
   // The panel is written beside the chart, not in its root; the switch to WebGL2 takes it down with this start and writes a new one with no history.
   if (assistant !== undefined) disposers.push(mountAssistantPanel(assistant.into, assistant.send, gantt.commands, texts).destroy);
-  return { gantt, hook, changed: () => status().epoch !== s0.epoch || status().revision !== s0.revision || status().baseline !== null || s0.baseline !== null, unsaved, file: () => adopted };
+  return { gantt, hook, changed: () => status().epoch !== s0.epoch || status().revision !== s0.revision || status().baseline !== null || s0.baseline !== null, unsaved, file: () => adopted, pane: () => app.workload_pane() };
 }

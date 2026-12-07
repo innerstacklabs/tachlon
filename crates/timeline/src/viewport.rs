@@ -21,6 +21,10 @@ pub const MAX_SPAN: f64 = 5.0 * 365.25 * DAY as f64;
 pub const ROW_HEIGHT: f64 = Density::Normal.row_height();
 /// Height of the time-axis band at the top of the canvas: two tiers of 24 px (`--gantt-axis-h`).
 pub const AXIS_HEIGHT: f64 = 48.0;
+/// Rows the workload pane holds when it is open (#331).
+pub const PANE_ROWS: usize = 5;
+/// The most of the area under the axis band that the workload pane takes.
+pub const PANE_SHARE: f64 = 0.4;
 /// Default bar height as a share of the row (`--gantt-bar-h`).
 pub const BAR_RATIO: f64 = 0.50;
 /// Default corner radius of a bar, CSS pixels (`--gantt-bar-r`).
@@ -110,6 +114,12 @@ pub struct Viewport {
     pub rows: usize,
     /// Height the table's sideways scrollbar takes from the table body: the last row needs this much more scroll to clear it.
     pub scroll_slack: f64,
+    /// The workload pane is open: it takes [`Viewport::pane_height`] off the bottom of the canvas.
+    pub pane_open: bool,
+    /// The rows the pane holds, one per resource, set when it opens; it scrolls on its own over them.
+    pub pane_content: usize,
+    /// Vertical scroll of the pane's rows.
+    pub pane_scroll: f64,
 }
 
 impl Viewport {
@@ -132,6 +142,9 @@ impl Viewport {
             height: height.max(1.0),
             rows,
             scroll_slack: 0.0,
+            pane_open: false,
+            pane_content: 0,
+            pane_scroll: 0.0,
         }
     }
 
@@ -182,10 +195,38 @@ impl Viewport {
         (self.t0, self.t_of(self.width))
     }
 
-    /// Height of the row area below the axis band.
+    /// Height of the row area below the axis band, above the workload pane.
     #[must_use]
     pub fn body_height(&self) -> f64 {
-        (self.height - self.axis_height).max(0.0)
+        (self.height - self.axis_height - self.pane_height()).max(0.0)
+    }
+
+    /// Height of the workload pane at the bottom of the canvas: [`PANE_ROWS`] rows, at most
+    /// [`PANE_SHARE`] of the area under the axis band; 0 while it is closed.
+    #[expect(
+        clippy::cast_precision_loss,
+        reason = "PANE_ROWS is the constant 5, exact in f64"
+    )]
+    #[must_use]
+    pub fn pane_height(&self) -> f64 {
+        if !self.pane_open {
+            return 0.0;
+        }
+        let area = (self.height - self.axis_height).max(0.0);
+        (PANE_ROWS as f64 * self.row_height).min(PANE_SHARE * area)
+    }
+
+    /// Whether y is on the open workload pane.
+    #[must_use]
+    pub fn in_pane(&self, y: f64) -> bool {
+        self.pane_open && y >= self.height - self.pane_height() && y < self.height
+    }
+
+    /// Scroll the pane's rows by dy pixels (positive is down), clamped to its rows.
+    #[expect(clippy::cast_precision_loss, reason = "a row count, far under 2^53")]
+    pub fn pane_scroll_by(&mut self, dy: f64) {
+        let most = (self.pane_content as f64 * self.row_height - self.pane_height()).max(0.0);
+        self.pane_scroll = (self.pane_scroll + dy).clamp(0.0, most);
     }
 
     /// Largest `scroll_y`.
@@ -226,7 +267,7 @@ impl Viewport {
     )]
     #[must_use]
     pub fn row_at(&self, y: f64) -> Option<usize> {
-        if y < self.axis_height || y >= self.height {
+        if y < self.axis_height || y >= self.height - self.pane_height() {
             return None;
         }
         let r = ((y - self.axis_height + self.scroll_y) / self.row_height).floor();
@@ -288,6 +329,27 @@ mod tests {
 
     fn vp() -> Viewport {
         Viewport::new(1200.0, 800.0, 50_000)
+    }
+
+    #[test]
+    fn an_open_pane_takes_its_height_off_the_body_and_a_closed_one_nothing() {
+        let mut v = Viewport::new(1000.0, 400.0, 100);
+        let closed = (v.body_height(), v.max_scroll(), v.row_at(390.0));
+        assert_eq!(closed, (352.0, 100.0 * 24.0 - 352.0, Some(14)));
+        v.pane_open = true;
+        assert_eq!(v.pane_height(), 5.0 * 24.0);
+        assert_eq!(v.body_height(), 352.0 - 120.0);
+        assert_eq!(v.max_scroll(), 100.0 * 24.0 - 232.0);
+        assert_eq!(v.row_at(390.0), None, "a row under the pane has no hit");
+        assert!(v.in_pane(390.0) && !v.in_pane(200.0));
+        v.height = 200.0;
+        assert_eq!(
+            v.pane_height(),
+            0.4 * 152.0,
+            "a short canvas caps it at 40% of the body"
+        );
+        v.pane_open = false;
+        assert_eq!(v.pane_height(), 0.0);
     }
 
     #[test]

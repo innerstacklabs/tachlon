@@ -123,6 +123,8 @@ pub struct Session {
     pub(crate) broken: crate::checks::broken::Memo,
     /// The days a task's resources are over-booked, kept per `(revision, stamp)` for the chart and the card; every new session starts empty.
     pub(crate) over_booked: crate::workload::over_booked::Memo,
+    /// Whether the workload pane is open and its rows, kept per `(revision, stamp)`; `new` starts it closed, so a reopen carries none.
+    pub(crate) workload_pane: crate::workload::pane::Pane,
     /// The MS Project deadline per task id, display only (`with_deadlines`); `reopen` starts empty.
     pub(crate) deadlines: Vec<Option<engine::Instant>>,
     /// The resources per task id (`with_assignments`, `Edit::SetResources`); `reopen` starts empty.
@@ -203,6 +205,7 @@ impl Session {
             predecessors: crate::edit::PredecessorsMemo::default(),
             broken: crate::checks::broken::Memo::default(),
             over_booked: crate::workload::over_booked::Memo::default(),
+            workload_pane: crate::workload::pane::Pane::default(),
             deadlines: Vec::new(),
             resources: Vec::new(),
             names: timeline::names::Names::default(),
