@@ -301,6 +301,7 @@ const { rowCount } = chart.state(); // `chart.on("change", ...)` fires when it m
 - `chart.printOn("a4")` opens the print dialog for that paper (`"letter"` or `"a4"`), for this one print.
 - `chart.newSchedule()` replaces the schedule with an empty one, asking first when changes are unsaved.
 - `chart.workload({ by, from, to })` reads each resource's booked percent per day or week, with `over` above 100%.
+- `chart.setWorkloadVisible(true, "week")` shows the workload pane under the chart by `"day"` or `"week"`, and `false` hides it; `chart.state().workload` says which.
 - `chart.checks()` counts the schedule's quality checks (`missingLogic`, `openEnds`), with no pass or fail.
 - `chart.backend()` says whether `"WebGPU"` or `"WebGL2"` is drawing.
 - `chart.state()` reads what a toolbar shows: the filters, row and task counts, zoom and selection.
