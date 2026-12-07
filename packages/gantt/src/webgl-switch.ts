@@ -139,6 +139,7 @@ export async function mountSwitching( // oxlint-disable-line max-lines-per-funct
   let capabilities = options.capabilities;
   const capabilitiesNow = (): MountOptions["capabilities"] => capabilities;
   let workloadPane = ""; // read from the old start as a switch takes it down
+  let paneCalled: string | null = null; // a call during the switch: it wins over what the old start had open
   const workloadPaneNow = (): string => workloadPane;
   let current: Started;
   let switching: Promise<void> | null = null;
@@ -198,7 +199,7 @@ export async function mountSwitching( // oxlint-disable-line max-lines-per-funct
       console.error("the opened file could not be read before the switch", err);
     }
     try {
-      workloadPane = old.pane();
+      workloadPane = paneCalled ?? old.pane();
     } catch (err) {
       console.error("the workload pane could not be read before the switch", err);
     }
@@ -215,6 +216,7 @@ export async function mountSwitching( // oxlint-disable-line max-lines-per-funct
     try {
       current = await startWebgl(start, source, { forceWebgl: true, fallback: why, events, reads, lost, first: false, unsaved, file, readOnly: readOnlyNow, capabilities: capabilitiesNow, workloadPane: workloadPaneNow, beforeEdit: options.beforeEdit });
       kept = null;
+      paneCalled = null;
       if (destroyed) {
         current.gantt.destroy();
         return;
@@ -309,6 +311,13 @@ export async function mountSwitching( // oxlint-disable-line max-lines-per-funct
     exportMspdi: () => now().exportMspdi(),
     checks: () => now().checks(),
     workload: (query) => now().workload(query),
+    // A call during a switch is kept for the start that follows it.
+    setWorkloadVisible: (visible, by) => {
+      if (switching === null || destroyed) {
+        now().setWorkloadVisible(visible, by);
+        paneCalled = null;
+      } else workloadPane = paneCalled = visible ? (by ?? "week") : "";
+    },
     backend: () => now().backend(),
     state: () => now().state(),
     filterInputs: () => now().filterInputs(),

@@ -218,6 +218,11 @@ export function createGantt(p: GanttParts): Gantt { // oxlint-disable-line max-l
       if ([query?.by, query?.from, query?.to].some((v) => typeof v !== "string")) throw new Error("by, from and to are text");
       return app.workload(query.by, query.from, query.to) as WorkloadRow[];
     },
+    setWorkloadVisible: (visible, by = "week") => {
+      alive();
+      if (visible && by !== "day" && by !== "week") throw new Error('by is "day" or "week"');
+      app.set_workload_pane(visible ? by : "");
+    },
     backend: () => {
       alive();
       return app.backend() === "WebGPU" ? "WebGPU" : "WebGL2";

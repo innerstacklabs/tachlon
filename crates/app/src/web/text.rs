@@ -61,6 +61,17 @@ impl App {
         }
     }
 
+    /// What a screen reader reads of the open workload pane, in the words of `set_locale`: for each
+    /// resource, how many cells are over 100%. An empty string while the pane is closed.
+    pub fn workload_pane_text(&self) -> String {
+        self.session.workload_pane_text()
+    }
+
+    /// The words of the Workload button and its Day and Week choice, as JSON `{"button","day","week"}`.
+    pub fn workload_words(&self) -> String {
+        self.session.workload_words()
+    }
+
     /// The task table's rows `first..last` (clamped to the schedule) as a
     /// JSON array of `[task, start, finish, float in minutes or null,
     /// critical, kind]`, where kind is 0 for a leaf, 1 for an expanded

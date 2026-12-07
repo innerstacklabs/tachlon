@@ -70,6 +70,8 @@ export interface ViewState {
    * (inserted since it was set), which "Add new" gives their current dates.
    */
   baseline: { rows: number; dataDate: string | null; dayText: string | null; slipped: number; added: number } | null;
+  /** The workload pane (`Gantt.setWorkloadVisible`): `by` cuts its cells (null while closed), `words` are the button's, Day's and Week's, `description` is what a screen reader reads of it (empty while closed). */
+  workload: Readonly<{ by: "day" | "week" | null; words: Readonly<{ button: string; day: string; week: string }>; description: string }>;
   /** The backend that is drawing. */
   backend: "WebGPU" | "WebGL2";
   /** The name of the file opened in place (`one-project.xer`), or null for a sample or a schedule loaded with `load({ document })`. A mount with a File and `load({ file })` give that file's name. */
@@ -190,7 +192,21 @@ export function createViewState(app: PublicApp, open: (s: Status) => OpenFacts):
       baseline = Object.freeze({ rows, dataDate: day, dayText, slipped, added });
     float = hasFloat;
   };
+  // The workload pane: read again when the pane or the schedule moved (never during a drag, whose release is read).
+  const words = Object.freeze(JSON.parse(app.workload_words()) as { button: string; day: string; week: string });
+  let workload: ViewState["workload"] = Object.freeze({ by: null, words, description: "" });
+  let paneAt: [epoch: number, stamp: number, by: string] = [-1, -1, ""];
+  const pane = (s: Status): void => {
+    const by = app.workload_pane();
+    if (by === paneAt[2] && (by === "" || (paneAt[0] === s.epoch && paneAt[1] === s.stamp) || s.drag?.active === true)) return;
+    paneAt = [s.epoch, s.stamp, by];
+    const description = by === "" ? "" : app.workload_pane_text();
+    if ((workload.by ?? "") !== by || workload.description !== description) {
+      workload = Object.freeze({ by: by === "" ? null : (by as "day" | "week"), words, description });
+    }
+  };
   const same = (v: ViewState, s: Status, o: OpenFacts): boolean =>
+    v.workload === workload &&
     v.fileName === o.fileName &&
     v.unsaved === o.unsaved &&
     moves === o.countMoves &&
@@ -225,6 +241,7 @@ export function createViewState(app: PublicApp, open: (s: Status) => OpenFacts):
     read(s) {
       filterValues(s);
       facts(s);
+      pane(s);
       const o = open(s);
       if (last !== null && same(last, s, o)) return last;
       const { selected, moved } = s;
@@ -247,6 +264,7 @@ export function createViewState(app: PublicApp, open: (s: Status) => OpenFacts):
         dataDate,
         dataDateTime,
         baseline,
+        workload,
         backend,
         fileName: o.fileName,
         unsaved: o.unsaved,

@@ -6,7 +6,7 @@
 
 use crate::{common, link_gesture, start_edit};
 
-use app::{Session, edit::Edit};
+use app::{Session, edit::Edit, workload::By};
 use engine::TaskId;
 
 /// A locale of the demo names with `texts` laid over the English sentences.
@@ -89,8 +89,8 @@ fn a_texts_that_is_not_a_table_of_known_sentences_changes_nothing() {
 fn the_english_table_is_what_a_host_hands_back_untranslated() {
     let table = app::english_json();
     let keys: serde_json::Value = serde_json::from_str(&table).unwrap();
-    assert_eq!(keys.as_object().unwrap().len(), 170);
-    assert!(include_str!("../../../docs/WASM_API.md").contains("170 in all"));
+    assert_eq!(keys.as_object().unwrap().len(), 178);
+    assert!(include_str!("../../../docs/WASM_API.md").contains("178 in all"));
     let (mut session, _) = common::demo_session(10);
     session
         .set_locale(&locale(r#"{"emptyName":"vide"}"#))
@@ -128,4 +128,19 @@ fn a_task_dialog_refusal_reads_in_the_hosts_words() {
     );
     let both = [("percent", "5"), ("duration", "1d")];
     assert_eq!(refused(&both), Err("Percent: allein ändern".into()));
+}
+
+#[test]
+fn the_workload_pane_reads_in_the_hosts_words() {
+    let mut session = crate::resource_filter::open();
+    assert_eq!(session.workload_pane_text(), "", "closed, it says nothing");
+    session.set_workload_pane(Some(By::Day));
+    let day = "Workload, by day: Crew A, days over 100%: 1 of 3; Crew B, days over 100%: 1 of 3";
+    assert_eq!(session.workload_pane_text(), day);
+    assert!(session.workload_words().contains(r#""button":"Workload""#));
+    let texts = r#"{"workloadButton":"Auslastung","workloadPaneDay":"je Tag: {rows}","workloadRowDay":"{resource}: {over}/{total}"}"#;
+    session.set_locale(&locale(texts)).unwrap();
+    let said = session.workload_pane_text();
+    assert_eq!(said, "je Tag: Crew A: 1/3; Crew B: 1/3");
+    assert!(session.workload_words().contains("Auslastung"));
 }

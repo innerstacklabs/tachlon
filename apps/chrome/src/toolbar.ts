@@ -228,15 +228,63 @@ export function installToolbar(chrome: ChromeContext, pieces: ToolbarPieces): To
     // "46 slipped" is a filter count too, so it never gives way.
     fit.fit(filterLabel === null && tasks === undefined);
   };
+  // The Workload button opens the pane under the chart (a toggle, `aria-pressed`); while it is open, Day and Week pick the cell. The words and
+  // the sentence a screen reader reads of the pane come from `state().workload`. They go in front of the readouts in `placed`, outside the Zoom group.
+  const make = <K extends "button" | "span">(tag: K, name: string): HTMLElementTagNameMap[K] => {
+    const el = document.createElement(tag);
+    el.dataset.part = name;
+    return el;
+  };
+  const [workload, day, week] = (["workload", "workload-day", "workload-week"] as const).map((name) => make("button", name)) as [HTMLButtonElement, HTMLButtonElement, HTMLButtonElement];
+  const said = make("span", "workload-text");
+  for (const button of [workload, day, week]) button.type = "button";
+  workload.innerHTML = '<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M1.5 10.5h9M2.5 10.5v-4M5 10.5v-8M7.5 10.5v-5.5M10 10.5v-3"/></svg>';
+  said.setAttribute("aria-live", "polite");
+  said.style.cssText = "position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap";
+  // Like the Resource filter, the button shows only for a file that names resources (an open pane keeps it).
+  let named = false;
+  let counted = -1; // the task count `named` was read at: a new file or an edit reads it again
+  const showWorkload = (state: ViewState): void => {
+    if (state.taskCount !== counted) {
+      counted = state.taskCount;
+      named = gantt.filterInputs().resources.length > 0;
+    }
+    const { by, words, description } = state.workload;
+    workload.title = words.button;
+    workload.setAttribute("aria-label", words.button);
+    day.textContent = words.day;
+    week.textContent = words.week;
+    workload.setAttribute("aria-pressed", String(by !== null));
+    day.setAttribute("aria-pressed", String(by === "day"));
+    week.setAttribute("aria-pressed", String(by === "week"));
+    day.hidden = week.hidden = by === null;
+    hide(workload, by === null && !named);
+    if (said.textContent !== description) said.textContent = description;
+  };
+  const pick = (by: "day" | "week" | null): void => {
+    gantt.setWorkloadVisible(by !== null, by ?? undefined);
+    showWorkload(gantt.state());
+    refocus(root);
+  };
+  click(workload, () => pick(gantt.state().workload.by === null ? "week" : null));
+  click(day, () => pick("day"));
+  click(week, () => pick("week"));
   const sync = (state: ViewState): void => {
     baseline(state);
     showDataDate(state);
     showRowCount(state);
+    showWorkload(state);
   };
   // The timeline is described by the row count the chrome placed: the id the chart gave the slot, so the reference names this chart's element.
   const placed = (): void => {
+    root.querySelector("[data-part=readouts]")?.prepend(workload, day, week, said);
     fit.watch();
     root.querySelector("[data-part=timeline]")?.setAttribute("aria-describedby", rowCount.id);
   };
-  return { sync, reset: () => sync(gantt.state()), placed, compare };
+  const reset = (): void => {
+    counted = -1;
+    sync(gantt.state());
+  };
+  chrome.hear("edit", reset);
+  return { sync, reset, placed, compare };
 }
