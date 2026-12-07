@@ -126,7 +126,7 @@ export interface MountOptions<F extends Fields | undefined = undefined> {
    * Its string is not saved. A throw or a non-string leaves that bar's text as without the option and fires one error event, source barText. An edit's text shows one frame later.
    * Read once, when the chart starts: to change the template or function, mount again. */
   barText?: string | ((task: BarTextTask) => string);
-  /** Where each bar's text goes. Absent: inside when it fits, else right of the bar, else none. A chosen side that does not fit hides that bar's text. Read once, when the chart starts: to change it, mount again. Any other value rejects `mount` with a `RangeError`. */
+  /** Where each bar's text goes. Absent: right of the bar when the free space up to the canvas edge fits the text, else inside the bar when the text fits it, else none. A chosen side that does not fit hides that bar's text. Read once, when the chart starts: to change it, mount again. Any other value rejects `mount` with a `RangeError`. */
   barTextPosition?: "inside" | "left" | "right";
   /** Named sets of dates the chart holds from its first frame, each as `setBaseline(records, name)` would hold it, with no undo step and no unsaved mark: `name` is a text of at least one character and `records` are read as `setBaseline` reads them. A name or a record `setBaseline` refuses rejects `mount` with a `MountError`. Baselines a file or document holds stay, and one under the same name is replaced. A chart that starts again on WebGL2 keeps what it holds. */
   baselines?: readonly { name: string; records: readonly { key: string; start: string; finish: string }[] }[];

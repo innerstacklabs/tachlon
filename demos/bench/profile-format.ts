@@ -32,6 +32,13 @@ export const lockProblem = (who: string, holder: string | null): string | undefi
   return held === holder ? undefined : held === "free" ? `the mini's lock is free: take it as ${holder} first` : `the mini's lock is held by ${held}, not ${holder}`;
 };
 
+/** The sessions of an interleaved run in the order they run, as `[label, run number]`: every pair takes each label once, and the order reverses in each second pair (A B, B A, A B, ...), so no side always opens first. */
+export const runOrder = (labels: string[], runs: number): [string, number][] =>
+  Array.from({ length: runs }, (_, i) => (i % 2 === 0 ? labels : [...labels].reverse()).map((label): [string, number] => [label, i + 1])).flat();
+
+/** The line above a `--compare` table that names the order `runOrder` gives. */
+export const ORDER_LINE = "order: alternating (A B, B A, ...), A = baseline, B = this checkout";
+
 const DEFAULTS = { ghosts: "0", groups: "0", runs: "3", out: "profile-out", host: "mini", chrome: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", seed: "20261020" };
 
 /** `--cell <shape>-<size>` plus optional `--runs --compare --out --host --chrome --seed` `--ghosts` `--groups` and the flags `--memory-infra`, `--build-only`, `--drag`, `--before-edit` and `--critical-only`; undefined for anything else. */

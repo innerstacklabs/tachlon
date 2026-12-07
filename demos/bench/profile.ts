@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "./drive.ts";
 import { readyScript } from "./load.ts";
 import { type OpenSession, openSession, type Session } from "./profile-mini.ts";
-import { type Args, type Drag, type DragRun, allocatorTable, clusterTable, compareTable, dragTable, pairedLine, flameSvg, foldStacks, holdGhosts, lockProblem, memoryDump, parseArgs, phaseRows, type Run, summaryTable, watchdog } from "./profile-format.ts";
+import { type Args, type Drag, type DragRun, allocatorTable, clusterTable, compareTable, dragTable, pairedLine, flameSvg, ORDER_LINE, runOrder, foldStacks, holdGhosts, lockProblem, memoryDump, parseArgs, phaseRows, type Run, summaryTable, watchdog } from "./profile-format.ts";
 import ours from "./sides/ours.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -133,19 +133,19 @@ export async function profile(a: Args, bundles: [string, string][], open: OpenSe
   return interleaved(a, bundles, open, (session, label, k) => runOnce(session, `${session.baseUrl}ours-page.html?cell=${a.cell}-${a.seed}`, rows, join(a.out, label, `run-${k}`), a.memoryInfra, a.ghosts), last);
 }
 
-/** `a.runs` sessions of each bundle, interleaved (A B A B ...), each a fresh browser on the mini handed to `each`; the results by label. */
+/** `a.runs` sessions of each bundle in pairs that alternate which bundle opens first (A B, B A, ...: `runOrder`), each a fresh browser on the mini handed to `each`; the results by label, in run order. */
 export async function interleaved<T>(a: Args, bundles: [string, string][], open: OpenSession, each: (session: Session, label: string, k: number) => Promise<T>, last = false): Promise<Map<string, T[]>> {
   const out = new Map(bundles.map(([label]) => [label, [] as T[]]));
-  for (let k = 1; k <= a.runs; k++) {
-    for (const [label, bundle] of bundles) {
-      const session = await open({ host: a.host, chrome: a.chrome, bundle, register: (c) => (closer = c) });
-      try {
-        out.get(label)!.push(await each(session, label, k));
-        say(`${label} session ${k}/${a.runs} done`, last && k === a.runs && label === bundles[bundles.length - 1][0] ? AFTER_MS : undefined);
-      } finally {
-        await session.close();
-        closer = undefined;
-      }
+  const bundleOf = new Map(bundles);
+  const order = runOrder(bundles.map(([label]) => label), a.runs);
+  for (const [i, [label, k]] of order.entries()) {
+    const session = await open({ host: a.host, chrome: a.chrome, bundle: bundleOf.get(label)!, register: (c) => (closer = c) });
+    try {
+      out.get(label)!.push(await each(session, label, k));
+      say(`${label} session ${k}/${a.runs} done`, last && i === order.length - 1 ? AFTER_MS : undefined);
+    } finally {
+      await session.close();
+      closer = undefined;
     }
   }
   return out;
@@ -255,7 +255,7 @@ async function main(argv: string[]): Promise<number> {
   const { runs, drags } = await measure(a, bundles).catch(stop);
   dog.stop();
   const labels = a.compare === null ? ["median"] : [a.compare, "this checkout"];
-  const opens = [base === null ? "" : `baseline: ${a.compare} = ${base}`, runs && openTables(a, runs, labels)].filter(Boolean).join("\n\n");
+  const opens = [base === null ? "" : `baseline: ${a.compare} = ${base}\n${ORDER_LINE}`, runs && openTables(a, runs, labels)].filter(Boolean).join("\n\n");
   const drag = drags && `${a.groups > 0 ? `drag fixture: grouped by Phase, ${a.groups} groups\n\n` : ""}${a.compare === null ? dragTable(drags.get("run")!, undefined, ["median"]) : dragTable(drags.get("before")!, drags.get("after")!, [labels[0], labels[1]])}`;
   const text = [opens, drag].filter(Boolean).join("\n\n");
   writeFileSync(join(a.out, "summary.md"), `${text}\n`);
