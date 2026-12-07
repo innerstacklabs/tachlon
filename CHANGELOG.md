@@ -12,6 +12,7 @@ What changed in each npm release, newest first. Each entry says what you must ch
 - A workload pane under the chart can show one row for each resource with a cell for each day or week, its booked percent in the cell and an over-booked cell in the critical red; it shares the chart's time axis and scrolls on its own. The toolbar's Workload button opens and closes it, with a Day and Week choice while it is open and a sentence for a screen reader. A host calls the new `Gantt.setWorkloadVisible(visible, by?)`, and `ViewState` has a new field, `workload` (`by`, the button's `words` and the `description` a screen reader reads), so a host that builds a `ViewState` of its own adds it. The app has seven new `texts` keys (`workloadButton`, `workloadDay`, `workloadWeek`, `workloadPaneDay`, `workloadPaneWeek`, `workloadRowDay`, `workloadRowWeek`) and `workloadNone`.
 - Keyboard focus on a row's collapse or expand button stays on that button when the table redraws its rows, whether by Tab, Enter or a scroll, so a keyboard reader keeps their place. A clicked button still hands focus to the chart.
 - The workload pane scrolls to resources an edit adds while it is open; before, its scroll stopped at the rows it had when it opened until it was closed and opened again.
+- `mount` reads each task's date without building a `Date` object, and reads the same minutes or `null` for every date text; on the Mac mini that saves about 1 ms of building the document at 10,000 tasks and about 6 ms at 50,000.
 
 ## 0.8.0
 

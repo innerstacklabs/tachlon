@@ -2,6 +2,7 @@
 // (`{ data: [...], links: [...] }`) and returns a document v1 (decision 0010) for `Gantt.load({ document })`,
 // plus one line for each thing it leaves out. It is a pure function of its input: no DOM, no wasm, no clock, so a
 // host page or a Node script can call it. docs/DHTMLX.md lists the mapping and what is left out.
+import { civilDays } from "./civil-days.ts";
 
 /** A task of DHTMLX data. Only the fields named here are read; any other field is listed in `leftOut`. */
 export interface DhtmlxTask {
@@ -154,9 +155,8 @@ export function minutesOf(text: string): number | null {
     minute = digitsAt(s, 14, 2);
     if (hour < 0 || minute < 0 || (iso ? isoTailEnd(s) : 16) !== s.length) return null;
   }
-  const date = new Date(Date.UTC(year, month - 1, day));
-  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day || hour > 23 || minute > 59) return null;
-  return date.getTime() / 60_000 + hour * 60 + minute;
+  const days = civilDays(year, month, day);
+  return days === null || hour > 23 || minute > 59 ? null : days * 1440 + hour * 60 + minute;
 }
 
 /** The `count` ASCII digits of `s` from `from` as a number, or -1 when one is not a digit or `s` ends first. */
