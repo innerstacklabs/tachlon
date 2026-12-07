@@ -12,6 +12,7 @@ import { PROGRESS_HEADS } from "./progress-cells.js";
 import { installRowPosition } from "./row-position.js";
 import { type Shell, watching } from "./shell.js";
 import { trackChanged } from "./table-changed.js";
+import { captureRowFocus, restoreRowFocus } from "./table-focus.js";
 import { buildRow, placeRefusal, type Refusal } from "./table-row.js";
 import { fitTaskWidth, measureTaskNeed } from "./task-width.js";
 
@@ -338,15 +339,15 @@ export function installTable( // oxlint-disable-line max-lines-per-function -- e
     if (s.stamp !== drawn.stamp && s.drag?.active !== true && app.has_resources() !== hasResources) showResourcesColumn();
     drawn = { first, last, stamp: s.stamp, variance: varianceMode };
     const data = JSON.parse(app.table_rows(first, last)) as (TableRow | HeaderRow)[];
-    // A clicked chevron is replaced with its row; focus must not fall to the page, or the chart's keys stop working.
-    const focusWasInRows = tableRows.contains(document.activeElement);
+    // A chevron is replaced with its row; focus must not fall to the page, or the chart's keys stop working. The keyboard's chevron comes back; a clicked one hands focus to the root.
+    const focusWas = captureRowFocus(tableRows);
     changed.before();
     tableRows.replaceChildren(
       ...data.map((row, i) => buildRow(row, first + i, { app, say: sayFor(root), rowHeight: s.rowHeight, hasCodes, hasWbs, hasPreds, hasResources, holdResources, hasProgress, freeFloat, holdVariance, withVariance, pending: new Set([...pending, ...unsaved]), refusal })),
     );
     placeRefusal(tableRows);
     changed.after();
-    if (focusWasInRows) root.focus({ preventScroll: true });
+    restoreRowFocus(tableRows, focusWas, root);
     markRows(s, true);
   };
   return {
