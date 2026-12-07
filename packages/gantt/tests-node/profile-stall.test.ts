@@ -51,7 +51,7 @@ test("each finished session prints a line to stderr that names its side and its 
   const session = { browser: undefined, baseUrl: "", footprintKb: async () => new Map(), close: async () => undefined };
   const a = { runs: 2, host: "mini", chrome: "chrome" } as unknown as Args;
   await interleaved(a, [["before", "b"], ["after", "a"]], async () => session, async () => 1);
-  assert.deepEqual(lines, ["before session 1/2 done", "after session 1/2 done", "before session 2/2 done", "after session 2/2 done"]);
+  assert.deepEqual(lines, ["before session 1/2 done", "after session 1/2 done", "after session 2/2 done", "before session 2/2 done"]);
 });
 
 test("the baseline is the commit sha a ref names at that moment (a tag giving its commit), and an unknown ref is refused", () => {

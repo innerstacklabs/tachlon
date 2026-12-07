@@ -9,8 +9,8 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { dragProfile, measure, missingNeed } from "./profile.ts";
-import { parseArgs } from "./profile-format.ts";
+import { dragProfile, interleaved, measure, missingNeed } from "./profile.ts";
+import { parseArgs, runOrder } from "./profile-format.ts";
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const MARKER = "<!-- demos/bench/cli.test.ts runs every command in the next block with --help. -->";
@@ -93,4 +93,23 @@ test("--critical-only measures no open and no head drag: the stubbed driver sees
 
 test("--critical-only needs --drag", () => {
   assert.equal(parseArgs(["--cell", "tree4-50", "--critical-only"]), undefined);
+});
+
+// `--compare` alternates which side opens first in each pair, so a state of the machine that favors the first session of a pair is shared.
+test("runOrder: 10 runs are 10 pairs that alternate A B and B A, and each side gets runs 1 to 10", () => {
+  const order = runOrder(["A", "B"], 10);
+  assert.equal(order.length, 20);
+  const pairs = Array.from({ length: 10 }, (_, i) => order.slice(2 * i, 2 * i + 2).map(([label]) => label).join(""));
+  assert.deepEqual(pairs, ["AB", "BA", "AB", "BA", "AB", "BA", "AB", "BA", "AB", "BA"]);
+  for (const side of ["A", "B"]) assert.deepEqual(order.filter(([label]) => label === side).map(([, k]) => k), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+});
+
+test("interleaved opens the bundles in alternating order and keeps each result with its own side and run", async () => {
+  const opened: string[] = [];
+  const open = async (o: { bundle: string }) => (opened.push(o.bundle), { bundle: o.bundle, close: async () => {} }) as any;
+  const a = parseArgs(["--cell", "tree4-50", "--holder", "x", "--runs", "3"])!;
+  const got = await interleaved(a, [["before", "bundle-b"], ["after", "bundle-a"]], open, async (session, label, k) => `${label}:${(session as any).bundle}:${k}`);
+  assert.deepEqual(opened, ["bundle-b", "bundle-a", "bundle-a", "bundle-b", "bundle-b", "bundle-a"]);
+  assert.deepEqual(got.get("before"), ["before:bundle-b:1", "before:bundle-b:2", "before:bundle-b:3"]);
+  assert.deepEqual(got.get("after"), ["after:bundle-a:1", "after:bundle-a:2", "after:bundle-a:3"]);
 });
