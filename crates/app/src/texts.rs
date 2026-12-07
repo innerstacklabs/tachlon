@@ -192,6 +192,14 @@ texts! {
     DRAG_PUT_BACK "dragPutBack" "{name}: its duration could not be put back. {error}";
     DRAG_RESIZE_STARTED "dragResizeStarted" "{name} has started: change Remaining or % complete in the table to move its finish.";
     DRAG_MOVE_STARTED "dragMoveStarted" "{name} has started: its start is its actual start. Change Remaining or % complete in the table to move its finish.";
+    WORKLOAD_BUTTON "workloadButton" "Workload";
+    WORKLOAD_DAY "workloadDay" "Day";
+    WORKLOAD_WEEK "workloadWeek" "Week";
+    WORKLOAD_PANE_DAY "workloadPaneDay" "Workload, by day: {rows}";
+    WORKLOAD_PANE_WEEK "workloadPaneWeek" "Workload, by week: {rows}";
+    WORKLOAD_ROW_DAY "workloadRowDay" "{resource}, days over 100%: {over} of {total}";
+    WORKLOAD_ROW_WEEK "workloadRowWeek" "{resource}, weeks over 100%: {over} of {total}";
+    WORKLOAD_NONE "workloadNone" "no resource has booked work";
 }
 
 /// The sentences a host set for one chart, by key; a key not here reads in English.
@@ -222,6 +230,49 @@ impl crate::Session {
     #[must_use]
     pub fn say(&self, error: &impl Worded) -> String {
         error.text(&self.texts)
+    }
+
+    /// What a screen reader reads of the open workload pane, in this chart's words: for each resource,
+    /// how many of its cells are over 100%. Empty while the pane is closed.
+    #[must_use]
+    pub fn workload_pane_text(&self) -> String {
+        let (Some(by), Some(pane)) = (self.workload_pane(), self.workload_pane_rows()) else {
+            return String::new();
+        };
+        let (whole, row) = if by == crate::workload::By::Week {
+            (&WORKLOAD_PANE_WEEK, &WORKLOAD_ROW_WEEK)
+        } else {
+            (&WORKLOAD_PANE_DAY, &WORKLOAD_ROW_DAY)
+        };
+        let rows: Vec<String> = (pane.rows.iter())
+            .map(|(resource, cells)| {
+                let over = cells
+                    .iter()
+                    .filter(|p| crate::workload::is_over(**p))
+                    .count();
+                let holes = [
+                    ("resource", resource.as_str()),
+                    ("over", &over.to_string()),
+                    ("total", &cells.len().to_string()),
+                ];
+                self.texts.say(row, &holes)
+            })
+            .collect();
+        let rows = if rows.is_empty() {
+            self.texts.say(&WORKLOAD_NONE, &[])
+        } else {
+            rows.join("; ")
+        };
+        self.texts.say(whole, &[("rows", &rows)])
+    }
+
+    /// The words of the toolbar's Workload button and its Day and Week choice, as JSON
+    /// `{"button":..,"day":..,"week":..}`.
+    #[must_use]
+    pub fn workload_words(&self) -> String {
+        let w = |t: &Text| crate::quote(&self.texts.say(t, &[]));
+        let [b, d, k] = [&WORKLOAD_BUTTON, &WORKLOAD_DAY, &WORKLOAD_WEEK].map(w);
+        format!(r#"{{"button":{b},"day":{d},"week":{k}}}"#)
     }
 }
 

@@ -215,6 +215,8 @@ export interface Gantt<F extends Fields | undefined = undefined> extends HasOn {
   checks(): ChecksReport;
   /** Each resource's booked percent per `"day"` or `"week"` in `from` to `to` (`YYYY-MM-DD`, `to` not counted), as `{ resource, cells: [{ percent, over }] }`; `over` is above 100%. Throws for a bad query or over 3,660 days. Reads only. */
   workload(query: WorkloadQuery): WorkloadRow[];
+  /** Show or hide the workload pane under the chart, which shares the chart's time axis: `by` is how it cuts its cells, `"day"` or `"week"` (default `"week"`), and calling again with the other one switches an open pane. It sums only while open; `false` closes it and drops the sums. `state().workload` says what is showing; it throws for another `by`. */
+  setWorkloadVisible(visible: boolean, by?: "day" | "week"): void;
   /** The backend that is drawing: `"WebGL2"` once a WebGPU failure has switched the chart. */
   backend(): "WebGPU" | "WebGL2";
   /** The view state a toolbar shows: the filters, the lookahead window, the row and task counts, the zoom level, the selection, the move report and the backend. `on("change")` fires when it changes. */
