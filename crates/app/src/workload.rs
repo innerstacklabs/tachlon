@@ -4,6 +4,8 @@ use crate::Session;
 use engine::{CalendarId, DAY, TaskId, WEEK};
 use std::collections::{BTreeMap, HashMap};
 
+pub(crate) mod over_booked;
+
 /// The width of one workload cell.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum By {
@@ -312,5 +314,114 @@ mod tests {
         };
         let s = session(&[5], &[(0, 0, vec![a])]);
         assert!(s.workload(By::Day, 0, 7).is_empty());
+    }
+
+    fn crew(name: &str, units: u16) -> Vec<Assigned> {
+        vec![Assigned {
+            name: name.into(),
+            units,
+        }]
+    }
+
+    fn over(s: &Session, task: u32) -> Vec<(i64, f64)> {
+        let days = s.over_booked_days(TaskId(task));
+        days.iter().map(|d| (d.day, d.percent)).collect()
+    }
+
+    fn lines(s: &Session, task: u32) -> Vec<String> {
+        s.task_details(task).unwrap().over_booked
+    }
+
+    #[test]
+    fn a_task_is_over_booked_past_100_percent_only_on_days_it_works() {
+        let s = session(&[5], &[(540, 0, crew("B", 100)), (540, 0, crew("B", 50))]);
+        assert_eq!(over(&s, 0), [(0, 150.0)]);
+        let s = session(&[5], &[(540, 0, crew("B", 60)), (540, 0, crew("B", 40))]);
+        assert!(over(&s, 0).is_empty(), "exactly at capacity is not over");
+        let (all, half) = (crew("B", 100), crew("B", 50));
+        let tasks = [
+            (14 * 540, 1, all),
+            (14 * 540, 1, half.clone()),
+            (7 * 540, 0, half),
+        ];
+        let s = session(&[5, 7], &tasks);
+        assert_eq!(
+            over(&s, 0)[5],
+            (5, 150.0),
+            "a seven-day task works the weekend"
+        );
+        let days: Vec<i64> = over(&s, 2).iter().map(|d| d.0).collect();
+        assert_eq!(
+            days,
+            [0, 1, 2, 3, 4, 7, 8],
+            "not the weekend of a five-day task"
+        );
+    }
+
+    #[test]
+    fn the_card_names_each_over_booked_resource_with_its_first_day_and_run() {
+        let two = [crew("B", 100), crew("C", 100)].concat();
+        let tasks = [
+            (3 * 540, 0, two),
+            (3 * 540, 0, crew("B", 50)),
+            (540, 0, crew("C", 20)),
+            (540, 0, vec![]),
+        ];
+        let s = session(&[5], &tasks);
+        assert_eq!(
+            lines(&s, 0),
+            ["B 150% on Jan 5 to Jan 7", "C 120% on Jan 5"]
+        );
+        assert_eq!(lines(&s, 1), ["B 150% on Jan 5 to Jan 7"]);
+        assert_eq!(lines(&s, 3), Vec::<String>::new());
+        let tasks = [(7 * 540, 0, crew("B", 100)), (7 * 540, 0, crew("B", 50))];
+        let s = session(&[5], &tasks);
+        assert_eq!(
+            lines(&s, 0),
+            ["B 150% on Jan 5 to Jan 13"],
+            "a weekend keeps the run"
+        );
+    }
+
+    #[test]
+    fn the_days_are_kept_until_an_edit_and_follow_it() {
+        let mut s = session(&[5], &[(540, 0, crew("B", 60)), (540, 0, crew("B", 50))]);
+        let first = s.over_booked_found();
+        assert!(std::sync::Arc::ptr_eq(&first, &s.over_booked_found()));
+        s.set_resources_text(TaskId(1), "B [30%]").unwrap();
+        assert!(over(&s, 0).is_empty() && over(&s, 1).is_empty());
+        s.undo().unwrap();
+        assert_eq!(over(&s, 1), [(0, 110.0)]);
+    }
+
+    #[test]
+    fn the_session_gives_the_scene_the_joined_runs_of_all_a_tasks_resources() {
+        let two = [crew("B", 100), crew("C", 100)].concat();
+        let tasks = [
+            (7 * 540, 0, two),
+            (7 * 540, 0, crew("B", 50)),
+            (2 * 540, 0, crew("C", 50)),
+            (540, 0, crew("D", 100)),
+        ];
+        let s = session(&[5], &tasks);
+        let asked = s
+            .backdrop()
+            .over_booked
+            .expect("the backdrop asks the session");
+        let runs = |task| {
+            let mut runs = Vec::new();
+            asked.over_booked(task, &mut |run| runs.push(run));
+            runs
+        };
+        assert_eq!(
+            runs(0),
+            [0..5, 7..9],
+            "B over on 7 days, C on 2 of them: sorted, joined, the weekend kept"
+        );
+        assert_eq!(runs(2), vec![0..2]);
+        assert!(
+            runs(3).is_empty(),
+            "a task whose resource is at capacity has none"
+        );
     }
 }

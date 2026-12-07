@@ -212,6 +212,7 @@ impl Session {
             resources: (self.resources(TaskId(task)).iter())
                 .map(|a| a.name.clone())
                 .collect(),
+            over_booked: self.over_booked_lines(TaskId(task)),
         })
     }
 

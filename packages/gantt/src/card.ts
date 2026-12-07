@@ -38,7 +38,7 @@ export function installCard( // oxlint-disable-line max-lines-per-function -- ex
   const samePoint = (a: [number, number] | null, b: [number, number] | null): boolean =>
     a === b || (a !== null && b !== null && a[0] === b[0] && a[1] === b[1]);
   const n = (key: string): string => nameOf(root, key);
-  const cardRow = (grid: HTMLDivElement, label: string, value: string, critical = false): void => {
+  const cardRow = (grid: HTMLDivElement, label: string, value: string, critical = false): HTMLDivElement => {
     const labelEl = document.createElement("div");
     labelEl.className = "label";
     labelEl.textContent = label;
@@ -46,6 +46,7 @@ export function installCard( // oxlint-disable-line max-lines-per-function -- ex
     valueEl.className = `value${critical ? " critical" : ""}`;
     valueEl.textContent = value;
     grid.append(labelEl, valueEl);
+    return valueEl;
   };
   const relatedTasks = (names: string[], count: number): string => {
     const lines = [...names];
@@ -77,6 +78,7 @@ export function installCard( // oxlint-disable-line max-lines-per-function -- ex
       cardRow(grid, n("calendar"), app.task_calendar_text(details.task));
       const { resources } = details;
       if (resources.length > 0) cardRow(grid, n("resources"), [...resources.slice(0, 3), ...(resources.length > 3 ? [`+${resources.length - 3}`] : [])].join(", "));
+      if (details.overBooked.length > 0) cardRow(grid, "", details.overBooked.join("\n"), true).dataset.part = "over-booked";
       cardRow(grid, n("critical"), details.critical ? "yes" : "no", details.critical);
       const drivers = app.task_driven_by(details.task);
       if (drivers !== "") cardRow(grid, n("driven-by"), drivers);

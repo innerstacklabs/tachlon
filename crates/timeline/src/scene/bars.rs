@@ -2,6 +2,7 @@
 
 use super::backdrop::shade_non_working;
 use super::header::Header;
+use super::over_booked;
 use super::{
     BRACKET_BAR, BRACKET_H, BRACKET_TICK, Backdrop, Builder, MIN_SHADE_DAY_PX, RowMarks, Scene,
     TAG_TEXT, bar_extent, bar_height, bar_top, span_extent,
@@ -273,6 +274,13 @@ pub fn build_marked(
             radius,
         );
         b.scene.bar_rects.push((task, bar_index));
+        // A red quad over the body for each run of days a resource of the task is over-booked,
+        // under the progress quad and the name.
+        if let Some(asked) = backdrop.over_booked.filter(|_| !milestone) {
+            let body = (cx0 + inset, y0.max(axis_h), cx1 - inset, y0 + bh);
+            let tint = &mut |run| over_booked::tint(&mut b, v, task, run, body, radius, theme);
+            asked.over_booked(task, tint);
+        }
         // One more quad for a task with actuals (the engine's, not a percent): a finished task's
         // fills the bar, a started task's runs from its actual start, where the bar begins, to
         // the data date. Both are measured on the true extent (not the clipped one, so scrolling
