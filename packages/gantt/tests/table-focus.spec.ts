@@ -1,4 +1,4 @@
-// Keyboard focus on a row's collapse button survives the table's rebuild (tachlon#381); a clicked chevron still hands focus to the root.
+// Keyboard focus on a row's collapse button survives the table's rebuild (#381); a clicked chevron still hands focus to the root.
 import type { Page } from "@playwright/test";
 import { expect, test } from "./support/gantt";
 
