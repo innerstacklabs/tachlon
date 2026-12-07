@@ -119,7 +119,7 @@ pub fn add_pane(
     {
         let y0 = (top + r as f64 * rh - scroll).max(top);
         let y1 = (top + (r + 1) as f64 * rh - scroll).min(v.height);
-        let whole = y1 - y0 >= rh;
+        let whole = y1 - y0 >= rh - 1e-6;
         let span = seen.start..seen.end.min(cells.len());
         for (c, &percent) in cells.iter().enumerate().take(span.end).skip(span.start) {
             let first = c as i64 * step;
@@ -259,5 +259,28 @@ mod tests {
         assert_eq!(v.pane_scroll, 8.0 * v.row_height - v.pane_height());
         v.pane_scroll_by(-1000.0);
         assert_eq!(v.pane_scroll, 0.0);
+    }
+
+    #[test]
+    fn a_fully_visible_row_keeps_its_labels_under_fractional_scroll() {
+        let mut v = viewport(true);
+        v.height = 600.0;
+        v.pane_scroll = 1.2;
+        let pane = PaneRows {
+            weekly: false,
+            days: 10,
+            rows: (0..6)
+                .map(|i| {
+                    (
+                        format!("Crew {i}"),
+                        vec![if i == 1 { 75.0 } else { 50.0 }; 10],
+                    )
+                })
+                .collect(),
+        };
+        let (scene, _) = draw(&v, &pane);
+        let texts: Vec<_> = scene.labels.iter().map(|l| l.text.as_str()).collect();
+        assert!(texts.contains(&"Crew 1"), "row 1 keeps its name");
+        assert!(texts.contains(&"75%"), "row 1 keeps its percent labels");
     }
 }
