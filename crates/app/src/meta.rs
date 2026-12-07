@@ -45,7 +45,7 @@ pub struct TaskMeta {
     /// The text the task's bar shows in place of its name, or `None` for the name. The table still
     /// shows the name. Only a saved document gives one.
     pub label: Option<String>,
-    /// The host's bar icon, reset on reopen; never stored in a saved document.
+    /// The host's bar icon, or `None` for none. A saved document gives one.
     pub icon: Option<timeline::icons::Icon>,
     /// The opaque key the host gave the task, such as a database id. The app never reads it. Only
     /// plain data and a saved document give one.

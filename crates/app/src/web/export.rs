@@ -22,9 +22,9 @@ impl App {
     }
 
     /// What a Save as XER would leave out of this schedule, as a `string[]` from
-    /// `export::xer_left_out`: the activity codes, baselines and deadlines it has, each with its
-    /// task count, and nothing when it has none. Writes no file; reads the session and changes
-    /// nothing.
+    /// `export::xer_left_out`: the activity codes, baselines, deadlines, icons and resources it has,
+    /// each with its task count, and nothing when it has none. Writes no file; reads the session
+    /// and changes nothing.
     pub fn export_xer_left_out(&self) -> Array {
         crate::export::xer_left_out(&self.session)
             .iter()
