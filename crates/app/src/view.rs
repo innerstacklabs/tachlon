@@ -22,6 +22,7 @@ impl Session {
         self.fit_pending = false;
         self.snap_slide();
         self.reports.motion.fly = None;
+        self.refresh_pane_content();
         self.timeline.wheel(x, y, dx, dy, zoom);
         self.link_refresh();
     }
