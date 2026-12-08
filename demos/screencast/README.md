@@ -31,6 +31,8 @@ On the hub, record the still into a scratch folder (for example `--out /tmp/clip
 An agent then copies the files into `book/src/media` by hand, only after checking that the clip shows no motion and no
 frame rate (the gs#633 rule, applied as a deliberate copy and not as a tool default). Or record it on the MacBook.
 
+A still may also be recorded on the Mac mini: record it with `--stills-only` into a scratch folder, make each `.webp` from the PNG with `cwebp -q 85` (the mini's ffmpeg has no libwebp), and copy it into `book/src/media` by hand.
+
 ## Tests
 
 Neither test opens a browser:
