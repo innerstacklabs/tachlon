@@ -81,7 +81,7 @@ export function guardClip(out, recording, step) {
   }
 }
 
-/** The badges drawn on the page for a screenshot: a numbered teal circle beside an element (right, or `side: "left"`) or at a point. */
+/** The badges drawn on the page for a screenshot: a numbered teal circle beside an element (right, `side: "left"`, or `side: "below"`) or at a point. */
 export function drawBadges(badges) {
   const drawn = [];
   for (const badge of badges) {
@@ -90,8 +90,9 @@ export function drawBadges(badges) {
     if (badge.selector) {
       const box = document.querySelector(badge.selector)?.getBoundingClientRect();
       if (!box || box.width === 0) throw new Error(`badge ${badge.n}: nothing visible matches ${badge.selector}`);
-      x = badge.side === "left" ? box.left - 18 : box.right + 18;
-      y = box.top + box.height / 2;
+      const below = badge.side === "below";
+      x = below ? box.left + box.width / 2 : badge.side === "left" ? box.left - 18 : box.right + 18;
+      y = below ? box.bottom + 18 : box.top + box.height / 2;
     } else {
       x = badge.point.x;
       y = badge.point.y;

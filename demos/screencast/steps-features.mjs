@@ -33,7 +33,7 @@ export const openFile = {
   caption: "Open a P6 or MS Project file",
   run: async (ctx) => {
     const file = ctx.file ?? FIXTURE;
-    await ctx.shot?.("open-a-schedule-1", [{ selector: "#open-button", n: 1 }]);
+    await ctx.shot?.("open-a-schedule-1", [{ selector: "#open-button", n: 1, side: "below" }]);
     await ctx.ring("#open-button");
     const previous = (await ctx.page.evaluate(() => window.gantt.opened?.name ?? null));
     acceptOpenAsk(ctx.page);

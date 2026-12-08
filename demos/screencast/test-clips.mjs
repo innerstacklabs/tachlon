@@ -16,6 +16,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { cutClips, moduleDigest, sceneHash, sceneModuleDigests } from "./record/clips.mjs";
 import { clipLimit, clipMaxSeconds, ffmpegPath, makeClip } from "./record/media.mjs";
 import { checkRecording, copyClips, planCopy } from "./copy-clips.mjs";
+import { drawBadges } from "./clip.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const ffmpeg = ffmpegPath();
@@ -257,6 +258,22 @@ export const steps = [{ name: "linkish", caption: "K", run: async (ctx) => addLi
   assert.ok(where("copy-clips.mjs copy") < where("cp \"$stage/screencast.gif\""), "the clips are validated before the story media is copied");
   assert.equal(runSh.match(/record\.mjs --list features/g)?.length, 2, "the features list is recorded on the Mac and in the draft");
   assert.match(runSh, /out\/features\//, "the features folder is brought back from the Mac");
+
+  // --- a badge below a button sits under its center, not at its right edge ----------------------------------------------------
+  const box = { left: 100, right: 160, top: 20, bottom: 52, width: 60, height: 32 };
+  const badgeAt = (side) => {
+    const made = [];
+    globalThis.document = {
+      querySelector: () => ({ getBoundingClientRect: () => box }),
+      createElement: () => { const el = { style: {} }; made.push(el); return el; },
+      body: { append() {} },
+    };
+    try { drawBadges([{ selector: "#open-button", n: 1, side }]); } finally { delete globalThis.document; }
+    return { left: made[0].style.left, top: made[0].style.top };
+  };
+  assert.deepEqual(badgeAt("below"), { left: "130px", top: "70px" }, "below: the box's center x, its bottom + 18");
+  assert.deepEqual(badgeAt(undefined), { left: "178px", top: "36px" }, "default: right + 18, the middle of the box");
+  assert.deepEqual(badgeAt("left"), { left: "82px", top: "36px" }, "left: left - 18, the middle of the box");
 } finally {
   rmSync(work, { recursive: true, force: true });
 }
