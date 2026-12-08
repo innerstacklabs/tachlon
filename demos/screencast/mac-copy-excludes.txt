@@ -4,4 +4,3 @@ out/
 dist/
 run.sh
 upload/
-copy-clips.mjs
