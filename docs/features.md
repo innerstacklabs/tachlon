@@ -26,7 +26,7 @@ The README's "How it compares" section is this table, and `node scripts/features
 | 10 | Split tasks | No | Ent only | PRO only | Yes |
 | 11 | Resource names on tasks, and a filter by resource | Yes; from MS Project XML, a P6 open reads none | Core, Ent | PRO only | Yes |
 | 12 | Edit resource assignments | Yes; names and units, no costs | Core, Ent | PRO only | Yes |
-| 13 | Resource workload or histogram view | No | Widget in the examples; not in the feature table | PRO only | Over-allocation mark; no histogram found |
+| 13 | Resource workload or histogram view | Yes; a pane under the chart by day or week, over-booking marked, no histogram | Widget in the examples; not in the feature table | PRO only | Over-allocation mark; no histogram found |
 | 14 | Schedule-quality checks (DCMA-style counts) | Yes ★ | Not found | Not found | Not found |
 | 15 | What-if and "why does this task start here" | Yes ★ | Not found | Not found | Not found |
 | 16 | Compare a schedule with an earlier file | Yes ★ | Not found | Not found | Not found |
@@ -70,7 +70,7 @@ The README's "How it compares" section is this table, and `node scripts/features
 | 47 | Free open-source license | Yes: MIT | Community: MIT, commercial use allowed | Community: MIT (version 10 on; GPL v2 for 9.x and earlier) | No: a free Community License, not open source |
 | 48 | Every feature with no paid tier, key or trial | Yes ★ | No: Core $699, Enterprise $1,100 per developer per year; OEM by quote | No: PRO $799 to $5,999, perpetual | No: $959 per developer per year; free only under $1M revenue, 5 or fewer developers and 10 or fewer employees |
 
-**Counts.** 48 rows. This chart: 46 Yes, 2 No.
+**Counts.** 48 rows. This chart: 47 Yes, 1 No.
 
 ## Embedding in your product
 
@@ -192,7 +192,7 @@ Cites are paths at `origin/main` `3135461a` or merged PR numbers. "pkg README" i
 - Bryntum P6 import tier or mechanism (searched: features table, examples index): one example only.
 - Bryntum right-to-left guide (searched: localization guide, Widget API page (first 100,000 characters), web search).
 - DHTMLX edition of task colors and templates (searched: colouring-tasks guide, edition table).
-- Open issue or merged PR for split tasks, grouping, resource assignment editing, a workload view or bar templates (searched: pull requests merged 2026-11-12 to 2026-11-15, 37 open issues). The workload view has a plan in #1875, not code.
+- Open issue or merged PR for split tasks, grouping, resource assignment editing, a workload view or bar templates (searched: pull requests merged 2026-11-12 to 2026-11-15, 37 open issues).
 - E7, as of 2026-11-17 (searched: pkg README, `gantt-types.ts`, `headless.ts`, `crates/app/src/web`): no call of the package returns the buffer, so the cell says In progress; the must-finish-by date and negative float are reachable.
 - E9, as of 2026-11-18 (searched: `packages/gantt/tests-node`, `packages/gantt/tests`): the package tests pin the refusal for `mustFinishBy` only. A task date, duration or lag in `tasks` reaches the same engine check, and no package test pins it.
 - E1, as of 2026-11-17 (searched: `crates/app/src/export.rs`): an exported XER or MS Project file cannot hold a key, and the export lists it in `left_out`. The key stays through load, edit and save.
