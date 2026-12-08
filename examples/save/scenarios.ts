@@ -322,8 +322,11 @@ export const SCENARIOS: Scenario[] = [
     async run(page, server) {
       await ready(page);
       await reuse(page);
+      const repeated = page.waitForResponse((r) => r.request().method() === "POST" && new URL(r.url()).pathname === "/api/tasks" && r.status() === 201); // the first create's answer is dropped, so this is the repeat's, sent after the server stores the second row
+      repeated.catch(() => undefined); // a scenario that ends first leaves no rejection behind
       await insert(page, "Review");
-      await until("two rows stored", () => server.db.tasks.size === 5, 10_000);
+      await repeated;
+      assert.equal(server.db.tasks.size, 5, "two rows stored");
       await page.locator("#refresh").click();
       await until("two rows shown", async () => (await rows(page)) === 5, 5_000);
       assert.deepEqual(await errors(page), [], "nothing is put back");
