@@ -16,6 +16,7 @@ export const MAX_DELETED = 5; // lines of the starter page's 113 an install may 
 export const PUSH_MARKER = ".git/pre-push-ran"; // the harness's pre-push hook writes this file
 export const MOUNT_SELECTOR = '.gantt canvas[data-part="timeline"]';
 export const MOUNT_SECONDS = 60;
+export const MOUNT_MIN_VARIANCE = 10; // luminance variance of the canvas screenshot: a drawn chart reads ~815, a blank canvas 0 (swiftshader, measured)
 
 const result = (check: string, problems: string[], good: string): Result => ({ check, ok: problems.length === 0, why: problems.join("; ") || good });
 // `git` output, or undefined when the command fails (no such branch, no such file at that commit).
@@ -74,10 +75,11 @@ export function doctor(run: { code: number; out: string }): Result {
   return result("doctor", [...(run.code === 0 ? [] : [`doctor exited ${run.code}`]), ...problems], "doctor exited 0, no finding failed, GPU_SKIPPED recorded");
 }
 
-/** The chart's canvas has a nonzero size within `MOUNT_SECONDS`, and the page raised no error. */
-export function mount(run: { width: number; height: number; seconds: number; pageErrors: number }): Result {
+/** The chart's canvas has a nonzero size within `MOUNT_SECONDS`, its screenshot is not blank (variance at least `MOUNT_MIN_VARIANCE`), and the page raised no error. */
+export function mount(run: { width: number; height: number; seconds: number; variance: number; pageErrors: number }): Result {
   const problems = [
     ...(run.width > 0 && run.height > 0 ? [] : [`no ${MOUNT_SELECTOR} of nonzero size (${run.width}x${run.height})`]),
+    ...(run.variance >= MOUNT_MIN_VARIANCE ? [] : [`the canvas is blank (variance ${Math.round(run.variance)}, at least ${MOUNT_MIN_VARIANCE})`]),
     ...(run.seconds <= MOUNT_SECONDS ? [] : [`it took ${run.seconds} s (at most ${MOUNT_SECONDS})`]),
     ...(run.pageErrors === 0 ? [] : [`${run.pageErrors} page error(s)`]),
   ];

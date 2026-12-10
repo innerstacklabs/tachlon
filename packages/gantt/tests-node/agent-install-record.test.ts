@@ -18,7 +18,7 @@ const tarball = { file: join(root, "pkg.tgz"), version: "9.9.9" };
 mkdirSync(join(root, "package")); // the registry reads the tarball's package.json (gantt#1688)
 writeFileSync(join(root, "package", "package.json"), "{}");
 execFileSync("tar", ["-czf", tarball.file, "-C", root, "package"]);
-const probes = { network: async () => {}, build: () => ({ code: 0 }), doctor: () => ({ code: 0, out: "{}" }), mount: async () => ({ width: 800, height: 400, seconds: 3, pageErrors: 0 }) };
+const probes = { network: async () => {}, build: () => ({ code: 0 }), doctor: () => ({ code: 0, out: "{}" }), mount: async () => ({ width: 800, height: 400, seconds: 3, variance: 815, pageErrors: 0 }) };
 const stub = { bin: process.execPath, args: ["-e", `console.log('{"type":"init"}'); console.log("not json")`] };
 let work = "";
 before(async () => { work = (await runInstall(stub, "x", tarball, probes, { port: 4873 })).work; });

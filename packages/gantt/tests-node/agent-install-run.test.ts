@@ -43,7 +43,7 @@ const probes = (seen: string[] = []): Probes => ({
   network: async () => {},
   build: (_dir, env) => (seen.push(String(env.npm_config_registry)), { code: 0 }),
   doctor: () => ({ code: 0, out: JSON.stringify({ findings: [{ code: "GPU_SKIPPED", status: "skipped" }] }) }),
-  mount: async () => ({ width: 800, height: 400, seconds: 3, pageErrors: 0 }),
+  mount: async () => ({ width: 800, height: 400, seconds: 3, variance: 815, pageErrors: 0 }),
 });
 const failed = (results: { check: string; ok: boolean }[]) => results.filter((r) => !r.ok).map((r) => r.check);
 

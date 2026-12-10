@@ -113,9 +113,10 @@ test("doctor: exit 0, no failed finding and GPU_SKIPPED pass; a failed finding, 
   assert.match(doctor({ code: 0, out: "not json" }).why, /no findings/);
 });
 
-test("mount: a canvas of nonzero size in time with no page error passes; zero size, 61 s and a page error each fail", () => {
-  const ok = { width: 800, height: 400, seconds: 12, pageErrors: 0 };
+test("mount: a drawn canvas of nonzero size in time with no page error passes; zero size, 61 s, a blank canvas and a page error each fail", () => {
+  const ok = { width: 800, height: 400, seconds: 12, variance: 815, pageErrors: 0 };
   assert.equal(mount(ok).ok, true);
+  assert.match(mount({ ...ok, variance: 0 }).why, /canvas is blank/);
   assert.match(mount({ ...ok, width: 0 }).why, /nonzero size/);
   assert.match(mount({ ...ok, seconds: 61 }).why, /it took 61 s/);
   assert.match(mount({ ...ok, pageErrors: 2 }).why, /2 page error/);
