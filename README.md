@@ -88,7 +88,7 @@ The package carries its own instructions, so your assistant works from the versi
 
 ## Measured
 
-After a drag at 50,000 tasks, the rescheduled chart is ready a median of 16.8 ms after you let go (16.4 ms on a chain), and 50,000 tasks open in 305 ms (tree) and 304 ms (chain), with the schedule calculated. These are medians of 4 or more load-matched runs of Tachlon 0.6.0 (build 56706d1, the same code as 0.6.0), on a Mac mini (Apple M4) in Chrome 156, on 2026-12-01. The engine is Rust compiled to WebAssembly, the GPU draws only the rows on screen, and the engine and the renderer are in one WebAssembly module, so a drag recomputes the schedule and redraws it without copying it.
+After a drag at 50,000 tasks, the rescheduled chart is ready a median of 16.8 ms after you let go (16.4 ms on a chain), and 50,000 tasks open in 305 ms (tree) and 304 ms (chain), with the schedule calculated. These are medians of 4 or more load-matched runs (each Tachlon run was [paired with a DHTMLX Gantt run back to back on a quiet machine](docs/MEASURING.md#paired-runs-on-a-quiet-box-gs840), and a pair counts only when the two runs' average background load differed by less than 0.5) of Tachlon 0.6.0 (measured on commit 56706d1, which has the same code as 0.6.0), on a Mac mini (Apple M4) in Chrome 156, on 2026-12-01. The engine is Rust compiled to WebAssembly, the GPU draws only the rows on screen, and the engine and the renderer are in one WebAssembly module, so a drag recomputes the schedule and redraws it without copying it.
 
 These figures are measured on generated schedules. The repository holds no private schedule: every fixture is a public sample file or a generated one.
 
