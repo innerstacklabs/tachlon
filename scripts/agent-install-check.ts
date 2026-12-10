@@ -13,7 +13,7 @@ import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { chromePath } from "../packages/gantt/tests/support/knobs.ts";
 import { launchRetrying } from "./lib/launch-retrying.ts";
-import { distLibMissing, MOUNT_SECONDS, MOUNT_SELECTOR, PACKAGE } from "./lib/agent-install-check.ts";
+import { distLibMissing, MOUNT_MIN_VARIANCE, MOUNT_SECONDS, MOUNT_SELECTOR, PACKAGE } from "./lib/agent-install-check.ts";
 import { agentPrompt } from "./lib/agent-prompt.ts";
 import { APPS, FIT_PROMPT, open } from "./lib/agent-install-apps.ts";
 import { record, streaming, timed } from "./lib/agent-install-record.ts";
@@ -56,8 +56,9 @@ async function mountProbe(dir: string, how: string, shot?: string) {
     const start = Date.now();
     await tab.goto(url);
     const box = await tab.locator(MOUNT_SELECTOR).first().boundingBox({ timeout: MOUNT_SECONDS * 1000 }).catch(() => null);
-    const png = box && await tab.locator(MOUNT_SELECTOR).first().screenshot().catch(() => null);
-    const variance = png ? await varianceOf(tab, png) : 0;
+    const sample = async () => { const png = box && await tab.locator(MOUNT_SELECTOR).first().screenshot().catch(() => null); return png ? await varianceOf(tab, png) : 0; };
+    let variance = await sample(); // the canvas exists before its first frame: retake until drawn or out of time
+    while (box && variance < MOUNT_MIN_VARIANCE && Date.now() - start < MOUNT_SECONDS * 1000) variance = await sample();
     if (shot) await tab.screenshot({ path: shot });
     return { width: box?.width ?? 0, height: box?.height ?? 0, seconds: Math.round((Date.now() - start) / 1000), variance, pageErrors };
   } finally {
