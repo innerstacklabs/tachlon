@@ -13,7 +13,7 @@ import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { chromePath } from "../packages/gantt/tests/support/knobs.ts";
 import { launchRetrying } from "./lib/launch-retrying.ts";
-import { distLibMissing, MOUNT_SECONDS, MOUNT_SELECTOR, PACKAGE } from "./lib/agent-install-check.ts";
+import { distLibMissing, MOUNT_MIN_VARIANCE, MOUNT_SECONDS, MOUNT_SELECTOR, PACKAGE } from "./lib/agent-install-check.ts";
 import { agentPrompt } from "./lib/agent-prompt.ts";
 import { APPS, FIT_PROMPT, open } from "./lib/agent-install-apps.ts";
 import { record, streaming, timed } from "./lib/agent-install-record.ts";
@@ -32,7 +32,18 @@ const shell = (cmd: string, args: string[]) => (dir: string, env: NodeJS.Process
   }
 };
 
-// The built app (`dist/`) loaded in Chrome: the chart canvas's size, the seconds it took, the page errors; the page saved to `shot` when given.
+// The luminance variance of a PNG, decoded in the page: 0 for a blank canvas, well above it for a drawn chart.
+const varianceOf = (tab: import("@playwright/test").Page, png: Buffer) => tab.evaluate(async (b64) => {
+  const bitmap = await createImageBitmap(new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], { type: "image/png" }));
+  const g = new OffscreenCanvas(bitmap.width, bitmap.height).getContext("2d")!;
+  g.drawImage(bitmap, 0, 0);
+  const px = g.getImageData(0, 0, bitmap.width, bitmap.height).data;
+  let sum = 0, squares = 0;
+  for (let i = 0; i < px.length; i += 4) { const y = 0.2126 * px[i]! + 0.7152 * px[i + 1]! + 0.0722 * px[i + 2]!; sum += y; squares += y * y; }
+  return squares / (px.length / 4) - (sum / (px.length / 4)) ** 2;
+}, png.toString("base64"));
+
+// The built app (`dist/`) loaded in Chrome: the chart canvas's size, the seconds it took, the luminance variance of its screenshot (kept in memory), the page errors; the page saved to `shot` when given.
 async function mountProbe(dir: string, how: string, shot?: string) {
   const { chromium } = createRequire(join(pkg, "package.json"))("@playwright/test") as typeof import("@playwright/test");
   const browser = await launchRetrying(() => chromium.launch({ executablePath: chromePath(), args: ["--ignore-gpu-blocklist", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] }))
@@ -45,8 +56,11 @@ async function mountProbe(dir: string, how: string, shot?: string) {
     const start = Date.now();
     await tab.goto(url);
     const box = await tab.locator(MOUNT_SELECTOR).first().boundingBox({ timeout: MOUNT_SECONDS * 1000 }).catch(() => null);
+    const sample = async () => { const png = box && await tab.locator(MOUNT_SELECTOR).first().screenshot().catch(() => null); return png ? await varianceOf(tab, png) : 0; };
+    let variance = await sample(); // the canvas exists before its first frame: retake until drawn or out of time
+    while (box && variance < MOUNT_MIN_VARIANCE && Date.now() - start < MOUNT_SECONDS * 1000) variance = await sample();
     if (shot) await tab.screenshot({ path: shot });
-    return { width: box?.width ?? 0, height: box?.height ?? 0, seconds: Math.round((Date.now() - start) / 1000), pageErrors };
+    return { width: box?.width ?? 0, height: box?.height ?? 0, seconds: Math.round((Date.now() - start) / 1000), variance, pageErrors };
   } finally {
     close();
     await browser.close();
